@@ -1,0 +1,1397 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Стальная лига — инженерный верстак боевых роботов</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%;height:100%;overflow:hidden;background:#14120f;color:#d9d4c8;font:13px/1.4 "Segoe UI",Roboto,Arial,sans-serif;user-select:none}
+canvas#cv{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.ic{display:inline-block;vertical-align:middle;flex:none}
+button{font:inherit;color:inherit;background:linear-gradient(#45423d,#302e2a);border:1px solid #615c52;border-radius:3px;padding:5px 9px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;justify-content:center}
+button:hover{border-color:#d7a514;color:#fff}
+button.on{background:linear-gradient(#d7a514,#a97e0b);color:#17130a;border-color:#f0c64a}
+button.go{background:linear-gradient(#a8421f,#762a12);border-color:#d0663c;color:#fff;font-weight:700}
+button:disabled{opacity:.4;cursor:default}
+input,select{font:inherit;color:#eee;background:#1c1b19;border:1px solid #57524a;border-radius:3px;padding:3px 5px;width:100%}
+input[type=range]{padding:0;border:0;background:transparent;accent-color:#d7a514}
+.panel{position:fixed;background:rgba(34,32,29,.94);border:1px solid #55504a;border-radius:4px;box-shadow:0 8px 24px rgba(0,0,0,.5)}
+#top{left:8px;right:8px;top:8px;height:46px;display:flex;align-items:center;gap:6px;padding:0 8px;overflow-x:auto;white-space:nowrap}
+#top .brand{font-weight:900;letter-spacing:2px;color:#d7a514;margin-right:4px}
+#top .sp{flex:1}
+#left{left:8px;top:62px;bottom:62px;width:246px;display:flex;flex-direction:column}
+#right{right:8px;top:62px;bottom:62px;width:282px;overflow-y:auto;padding:10px}
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:3px;padding:6px}
+.tabs button{padding:4px 2px;font-size:12px}
+#pal{overflow-y:auto;padding:0 6px 8px;flex:1}
+.item{width:100%;justify-content:flex-start;text-align:left;margin-bottom:4px;padding:6px 7px}
+.item small{display:block;color:#9f998c;font-size:11px;line-height:1.25}
+.item.on small{color:#3a2f0d}
+h4{font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:#d7a514;margin:10px 0 6px;border-bottom:1px solid #4a463f;padding-bottom:3px}
+h4:first-child{margin-top:0}
+.row{display:flex;align-items:center;gap:6px;margin-bottom:4px}
+.row>label{width:82px;flex:none;color:#aba597;font-size:12px}
+.wrap{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px}
+.tip{color:#9f998c;font-size:12px;margin:4px 0 8px}
+#bottom{left:8px;right:8px;bottom:8px;height:46px;display:flex;align-items:center;gap:6px;padding:0 8px;overflow-x:auto;white-space:nowrap}
+#hint{position:fixed;left:262px;right:298px;bottom:62px;text-align:center;pointer-events:none;text-shadow:0 1px 3px #000;color:#f1e6c4}
+#toast{position:fixed;left:50%;top:66px;transform:translateX(-50%);background:#2b1f17;border:1px solid #d7a514;padding:8px 16px;border-radius:3px;opacity:0;transition:opacity .25s;pointer-events:none;z-index:30;max-width:80vw;text-align:center}
+.bar{height:9px;background:#161513;border:1px solid #4d4942;border-radius:2px;overflow:hidden;position:relative}
+.bar i{display:block;height:100%;background:#8f9a6a}
+.warn{display:flex;gap:6px;align-items:flex-start;font-size:12px;margin-bottom:3px}
+.warn.bad{color:#f08a6b}.warn.mid{color:#e8c25a}.warn.ok{color:#a9c47c}
+#testbox{position:fixed;left:50%;bottom:62px;transform:translateX(-50%);padding:10px;display:none;width:min(560px,94vw)}
+#hud{position:fixed;inset:0;display:none;pointer-events:none}
+#hud .panel{pointer-events:auto}
+#bars{position:absolute;left:10px;right:10px;top:10px;display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+.hp{width:min(340px,38vw);background:rgba(24,23,21,.9);border:1px solid #5b554b;padding:6px 9px}
+.hp b{letter-spacing:1px}.hp .bar{height:12px;margin-top:4px}
+#clock{font:900 26px/1 monospace;background:rgba(24,23,21,.9);border:1px solid #5b554b;padding:8px 12px}
+#status{position:absolute;left:10px;bottom:10px;width:250px;padding:8px;max-height:48vh;overflow:auto;background:rgba(24,23,21,.88)}
+#log{position:absolute;right:10px;bottom:56px;width:300px;text-align:right;text-shadow:0 1px 3px #000}
+#arenabtns{position:absolute;right:10px;bottom:10px;display:flex;gap:6px;pointer-events:auto}
+#big{position:absolute;left:0;right:0;top:32%;text-align:center;font:900 64px/1.1 Arial;letter-spacing:4px;color:#f0c64a;text-shadow:0 3px 0 #5a3a05,0 0 20px #000}
+#big small{display:block;font-size:18px;color:#eee;letter-spacing:1px}
+#modal{position:fixed;inset:0;background:rgba(8,7,6,.78);display:none;align-items:center;justify-content:center;z-index:20;padding:12px}
+#modal .box{background:#24221f;border:1px solid #6a6358;border-top:6px solid #d7a514;border-radius:4px;padding:18px;width:min(680px,100%);max-height:94vh;overflow:auto}
+#modal h2{letter-spacing:2px;margin-bottom:8px}
+.opp{display:flex;gap:10px;align-items:center;border-bottom:1px solid #403c35;padding:6px 0}
+.opp div{flex:1}.opp small{color:#9f998c;display:block}
+@media(max-width:900px){#left{width:184px}#right{width:200px;padding:6px}#hint{display:none}.item small{display:none}.row>label{width:60px}#status{width:180px;font-size:11px}#log{width:190px}}
+body.nopanels #left,body.nopanels #right{display:none}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+
+<div id="bench">
+  <div class="panel" id="top"></div>
+  <div class="panel" id="left"><div class="tabs" id="tabs"></div><div id="pal"></div></div>
+  <div class="panel" id="right"><div id="insp"></div><div id="diag"></div></div>
+  <div class="panel" id="bottom"></div>
+  <div id="hint"></div>
+  <div class="panel" id="testbox"></div>
+</div>
+
+<div id="hud">
+  <div id="bars"></div>
+  <div class="panel" id="status"></div>
+  <div id="log"></div>
+  <div id="big"></div>
+  <div id="arenabtns"></div>
+</div>
+<div id="modal"><div class="box" id="mbox"></div></div>
+<div id="toast"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
+<script src="shared-engine.js"></script>
+<script>
+(function () {
+'use strict';
+if (!window.THREE || !window.RB) { document.body.innerHTML = '<p style="padding:40px">Не удалось загрузить Three.js (нужен интернет для CDN) или shared-engine.js (должен лежать рядом).</p>'; return; }
+const T = THREE, V = RB.V, I = RB.icon, A = RB.Audio, clamp = RB.clamp, rnd = RB.rnd;
+const $ = id => document.getElementById(id);
+const D2R = Math.PI / 180;
+
+const canvas = $('cv');
+const renderer = RB.makeRenderer(canvas);
+const env = RB.makeEnv(renderer);
+const camera = new T.PerspectiveCamera(42, 1, .5, 600);
+const scene = new T.Scene(); scene.environment = env;
+RB.buildWorkshop(scene);
+const fx = RB.FX(scene);
+function resize() { renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); }
+addEventListener('resize', resize); resize();
+
+/* ================= СОСТОЯНИЕ ВЕРСТАКА ================= */
+const store = {
+  get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+};
+let design = store.get('steel_design') || RB.emptyDesign();
+let machine = null, mode = 'bench', testing = false;
+let tool = 'select', placeType = null, sel = null, tab = 'hull';
+let symX = true, symZ = false, snap = .25, level = 1.2;
+let pending = [], linkFirst = null, wireStart = null, wireWay = [], wireGauge = '8', linkRatio = 1;
+let structMat = 'steel', structTh = 4;
+let ghost = null, ghostRot = 0, ghostPitch = 0, ghostS = 1;
+const history = [];
+const orbit = { theta: .75, phi: 1.02, dist: 30, target: V(0, 1.5, 0) };
+
+const helpers = new T.Group(); scene.add(helpers);
+const handles = new T.Group(); scene.add(handles);
+const preview = new T.Group(); scene.add(preview);
+const stand = new T.Group(); scene.add(stand); stand.visible = false;
+[[-1.6, -2], [1.6, -2], [-1.6, 2], [1.6, 2]].forEach(p => { const b = RB.box(.5, 1, .5, 'hazard', p[0], .5, p[1], stand); b.userData.leg = 1; });
+
+/* центр масс */
+const comMark = new T.Group(); scene.add(comMark);
+(function () {
+  const m = c => new T.MeshBasicMaterial({ color: c, depthTest: false, transparent: true });
+  for (let i = 0; i < 8; i++) {
+    const s = new T.Mesh(new T.SphereGeometry(.3, 6, 6, (i % 4) * Math.PI / 2, Math.PI / 2, Math.floor(i / 4) * Math.PI / 2, Math.PI / 2), m((i % 4 + Math.floor(i / 4)) % 2 ? 0x111111 : 0xf2c230));
+    s.renderOrder = 10; comMark.add(s);
+  }
+  const l = new T.Mesh(new T.CylinderGeometry(.03, .03, 1, 6), m(0xf2c230)); l.renderOrder = 9; comMark.add(l); comMark.userData.line = l;
+})();
+
+function snapshot() { history.push(JSON.stringify(design)); if (history.length > 80) history.shift(); }
+function undo() { if (!history.length || testing) return; design = JSON.parse(history.pop()); sel = null; cancelPending(); rebuild(); A.click(); }
+
+let toastT = 0;
+function toast(msg) { const t = $('toast'); t.textContent = msg; t.style.opacity = 1; clearTimeout(toastT); toastT = setTimeout(() => t.style.opacity = 0, 2600); }
+
+const byId = id => design.parts.find(p => p.id === id);
+const lift = () => testing ? Math.max(1, 1.2 - (machine ? machine.bmin.y : 0)) : 0;
+
+function rebuild(noUI) {
+  if (machine) machine.dispose();
+  machine = RB.compile(design);
+  machine.root.position.y = lift();
+  scene.add(machine.root);
+  highlight(); buildHandles(); updateCom();
+  store.set('steel_design', design);
+  if (!noUI) { renderInspector(); renderDiag(); }
+}
+let selBox = null;
+function highlight() {
+  if (selBox) { helpers.remove(selBox); selBox.geometry.dispose(); selBox = null; }
+  if (!sel || !machine || testing) return;
+  let o = null;
+  if (sel.kind === 'part') o = machine.byId[sel.id] && machine.byId[sel.id].mesh;
+  else if (sel.kind === 'struct') { const s = machine.struct.find(x => x.data.id === sel.id); o = s && s.group; }
+  else if (sel.kind === 'link') { const l = machine.links.find(x => x.data.id === sel.id); o = l && l.group; }
+  else if (sel.kind === 'wire') { const w = machine.wires.find(x => x.data.id === sel.id); o = w && w.mesh; }
+  else if (sel.kind === 'face') { const f = machine.faces.find(x => x.key === sel.id); o = f && f.mesh; }
+  if (!o) return;
+  machine.root.updateMatrixWorld(true);
+  selBox = new T.BoxHelper(o, 0xffc21a); helpers.add(selBox);
+}
+function updateCom() {
+  const s = machine.stats;
+  comMark.visible = s.mass > 0;
+  comMark.position.copy(s.com); comMark.position.y += lift();
+  const l = comMark.userData.line, h = Math.max(.01, comMark.position.y);
+  l.scale.y = h; l.position.y = -h / 2;
+}
+
+/* ---------- манипуляторы вершин / рёбер / граней ---------- */
+const hGeo = { v: new T.SphereGeometry(.26, 12, 10), e: new T.BoxGeometry(.26, .26, .26), f: new T.OctahedronGeometry(.34) };
+const hMat = { v: 0xf2c230, e: 0x8fb3cc, f: 0xe06a3a };
+Object.keys(hMat).forEach(k => hMat[k] = new T.MeshBasicMaterial({ color: hMat[k], depthTest: false, transparent: true, opacity: .92 }));
+function addHandle(type, pos, data) { const m = new T.Mesh(hGeo[type], hMat[type]); m.position.copy(pos); m.renderOrder = 12; m.userData = data; handles.add(m); }
+function buildHandles() {
+  handles.clear();
+  if (tool !== 'sculpt' || testing) return;
+  if (design.hull) {
+    const P = design.hull.pts.map(a => V(...a));
+    P.forEach((p, i) => addHandle('v', p, { idx: [i] }));
+    RB.EDGES.forEach(e => addHandle('e', P[e[0]].clone().lerp(P[e[1]], .5), { idx: e }));
+    Object.values(RB.FACES).forEach(f => addHandle('f', f.reduce((a, i) => a.add(P[i]), V()).multiplyScalar(.25), { idx: f }));
+  }
+  design.struct.forEach(s => s.pts.forEach((p, i) => addHandle('v', V(...p), { struct: s.id, i })));
+}
+
+/* ================= ЛУЧИ И ПОИСК ================= */
+const ray = new T.Raycaster(), ndc = new T.Vector2();
+function setRay(e) { ndc.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); ray.setFromCamera(ndc, camera); }
+const visibleChain = o => { while (o) { if (!o.visible) return false; o = o.parent; } return true; };
+function pick() {
+  machine.root.updateMatrixWorld(true);
+  const hits = ray.intersectObject(machine.body, true).filter(h => visibleChain(h.object));
+  let face = null;
+  for (const h of hits) {
+    let o = h.object;
+    while (o && o !== machine.body) {
+      const u = o.userData;
+      if (u.partId) return { kind: 'part', id: u.partId, point: h.point };
+      if (u.wireId) return { kind: 'wire', id: u.wireId, point: h.point };
+      if (u.linkId) return { kind: 'link', id: u.linkId, point: h.point };
+      if (u.structId) return { kind: 'struct', id: u.structId, point: h.point };
+      if (u.faceKey) { face = face || { kind: 'face', id: u.faceKey, point: h.point }; break; }
+      o = o.parent;
+    }
+  }
+  return face;
+}
+function planeHit(y) { const p = new T.Plane(V(0, 1, 0), -y), out = V(); return ray.ray.intersectPlane(p, out) ? out : null; }
+const sn = v => snap ? Math.round(v / snap) * snap : v;
+const lim = v => clamp(v, -10, 10);
+/* точка с привязкой к узлам корпуса и балок */
+function nodePoint(e) {
+  const nodes = [];
+  if (design.hull) design.hull.pts.forEach(p => nodes.push(p));
+  design.struct.forEach(s => s.pts.forEach(p => nodes.push(p)));
+  let best = null, bd = 14;
+  nodes.forEach(p => {
+    const q = V(...p).project(camera);
+    const d = Math.hypot((q.x + 1) / 2 * innerWidth - e.clientX, (1 - q.y) / 2 * innerHeight - e.clientY);
+    if (d < bd) { bd = d; best = p; }
+  });
+  if (best) return best.slice();
+  const h = planeHit(level); if (!h) return null;
+  return [lim(sn(h.x)), level, lim(sn(h.z))];
+}
+
+/* ================= СИММЕТРИЯ ================= */
+function mirrorRot(type, r, sx, sz) {
+  let [x, y, z] = r; const k = RB.PARTS[type].kind;
+  if (sx < 0) { if (k === 'motor') { y = 180 - y; z = -z; } else { y = -y; z = -z; } }
+  if (sz < 0) { if (k === 'weapon' || k === 'actuator') y = 180 - y; else { x = -x; y = -y; } }
+  const n = a => ((a % 360) + 360) % 360;
+  return [n(x), n(y), n(z)];
+}
+function symCombos() { const c = []; if (symX) c.push([-1, 1]); if (symZ) c.push([1, -1]); if (symX && symZ) c.push([-1, -1]); return c; }
+function mirrorAt(p, sx, sz) {
+  const t = V(p.pos[0] * sx, p.pos[1], p.pos[2] * sz);
+  let best = null, bd = .4;
+  design.parts.forEach(q => { if (q.type !== p.type) return; const d = V(...q.pos).distanceTo(t); if (d < bd) { bd = d; best = q; } });
+  return best;
+}
+function mirrorSet(p) {
+  const set = [{ p, sx: 1, sz: 1 }];
+  symCombos().forEach(c => { const q = mirrorAt(p, c[0], c[1]); if (q && !set.some(s => s.p === q)) set.push({ p: q, sx: c[0], sz: c[1] }); });
+  return set;
+}
+
+/* ================= ОПЕРАЦИИ ================= */
+function cancelPending() { pending = []; linkFirst = null; wireStart = null; wireWay = []; preview.clear(); }
+function setTool(t, type) {
+  if (testing) return;
+  tool = t; placeType = type || null; cancelPending();
+  if (ghost) { scene.remove(ghost); ghost = null; }
+  if (t === 'place') {
+    const def = RB.PARTS[type];
+    level = { wheel: 1, track: .85 * 1, weapon: 1.6, battery: 1, esc: .75, motor: 1.1, actuator: 1.1 }[type === 'track' ? 'track' : def.kind] || 1.2;
+    ghostRot = 0; ghostPitch = 0; ghostS = 1; makeGhost(); sel = null;
+  }
+  highlight(); buildHandles(); renderBottom(); renderPalette(); renderHint(); renderInspector();
+}
+function makeGhost() {
+  if (ghost) scene.remove(ghost);
+  ghost = RB.buildPart(placeType);
+  ghost.traverse(o => { if (o.material) { o.material = o.material.clone(); o.material.transparent = true; o.material.opacity = .5; o.material.depthWrite = false; } });
+  ghost.visible = false; scene.add(ghost);
+  poseGhost();
+}
+function poseGhost() { if (!ghost) return; ghost.rotation.set(ghostPitch * D2R, ghostRot * D2R, 0); ghost.scale.setScalar(ghostS); }
+
+function placePart(pos) {
+  snapshot();
+  const list = [[pos, [ghostPitch, ghostRot, 0]]];
+  symCombos().forEach(c => {
+    if ((c[0] < 0 && Math.abs(pos[0]) < .3) || (c[1] < 0 && Math.abs(pos[2]) < .3)) return;
+    list.push([[pos[0] * c[0], pos[1], pos[2] * c[1]], mirrorRot(placeType, [ghostPitch, ghostRot, 0], c[0], c[1])]);
+  });
+  let first;
+  list.forEach(l => {
+    const extra = placeType === 'esc' ? { keys: RB.clone(escDefaultKeys()) } : null;
+    const p = RB.addPart(design, placeType, l[0], l[1], ghostS, extra);
+    first = first || p;
+  });
+  A.click(); A.weld(.2);
+  machine.root.updateMatrixWorld(true);
+  fx.sparks(V(...pos), 14, .4);
+  rebuild(); sel = null;
+}
+const escDefaultKeys = () => [];
+
+function addStruct(pts) {
+  snapshot();
+  const type = tool;
+  const list = [pts];
+  symCombos().forEach(c => {
+    const m = pts.map(p => [p[0] * c[0], p[1], p[2] * c[1]]);
+    const same = l => l.length === m.length && m.every(a => l.some(b => V(...a).distanceTo(V(...b)) < .2));
+    if (!list.some(same)) list.push(m);
+  });
+  list.forEach(p => design.struct.push({ id: 's' + (design.seq++), type, pts: RB.clone(p), mat: type === 'plate' ? structMat : (structMat === 'poly' ? 'alu' : structMat), th: structTh }));
+  A.weld(.6); pts.forEach(p => fx.sparks(V(...p), 18, .5));
+  rebuild();
+}
+function drawPreview(cursor) {
+  preview.clear();
+  let pts = [];
+  if (['beam', 'tube', 'plate'].includes(tool)) pts = pending.slice();
+  else if (tool === 'wire' && wireStart && machine.byId[wireStart]) pts = [machine.terminal(machine.byId[wireStart]).toArray(), ...wireWay];
+  if (cursor && pts.length) pts.push(cursor);
+  pts.forEach((p, i) => {
+    const d = new T.Mesh(hGeo.v, hMat.v); d.position.set(...p); d.scale.setScalar(.6); d.renderOrder = 12; preview.add(d);
+    if (i) { const b = RB.bar(V(...pts[i - 1]), V(...p), .05, hMat.f); preview.add(b); }
+  });
+}
+
+/* ---- механическая связь ---- */
+function linkClick(id) {
+  const type = tool.slice(5);
+  const p = byId(id); if (!p) return;
+  if (!linkFirst) {
+    const k = RB.PARTS[p.type].kind;
+    if (!['motor', 'actuator', 'wheel', 'weapon'].includes(k)) return toast('Связь соединяет мотор или цилиндр с колесом или оружием');
+    linkFirst = id; sel = { kind: 'part', id }; highlight(); A.click(); renderHint(); return;
+  }
+  let a = byId(linkFirst), b = p; linkFirst = null;
+  if (['wheel', 'weapon'].includes(RB.PARTS[a.type].kind)) [a, b] = [b, a];
+  if (!RB.canLink(a, b)) { toast('Несовместимо: цилиндры качают только флиппер, молот и клешню; рычаги из моторов тянет только планетарный'); return renderHint(); }
+  const dist = RB.linkDistance(a, b), max = RB.linkLimit(type, a, b);
+  if (dist > max) { toast(RB.LINKS[type].name + ': расстояние ' + (dist * 10).toFixed(0) + ' см, максимум ' + (max * 10).toFixed(0) + ' см. Придвиньте мотор или возьмите ремень'); return renderHint(); }
+  snapshot();
+  const pairs = [[a, b]];
+  symCombos().forEach(c => {
+    const ma = mirrorAt(a, c[0], c[1]), mb = mirrorAt(b, c[0], c[1]);
+    if (ma && mb && !pairs.some(q => q[1] === mb) && RB.canLink(ma, mb) && RB.linkDistance(ma, mb) <= RB.linkLimit(type, ma, mb)) pairs.push([ma, mb]);
+  });
+  pairs.forEach(q => { design.links = design.links.filter(l => l.to !== q[1].id); RB.addLink(design, q[0].id, q[1].id, type, linkRatio); });
+  A.click(); A.thud(); sel = null; rebuild(); renderHint();
+}
+/* ---- провода ---- */
+function wireClick(id) {
+  const p = byId(id); if (!p) return;
+  const kind = x => { const k = RB.PARTS[x.type].kind; return k === 'actuator' ? 'motor' : k; };
+  if (!wireStart) {
+    if (!['battery', 'esc', 'motor'].includes(kind(p))) return toast('Провод начинается от клеммы АКБ, контроллера или мотора');
+    wireStart = id; wireWay = []; A.click(); renderHint(); drawPreview(); return;
+  }
+  if (id === wireStart) { cancelPending(); return renderHint(); }
+  const a = byId(wireStart);
+  const pair = [kind(a), kind(p)].sort().join('+');
+  if (pair !== 'battery+esc' && pair !== 'esc+motor') return toast('Схема: АКБ → ESC → мотор. Напрямую нельзя.');
+  snapshot();
+  const way = wireWay.slice();
+  const pairs = [[a, p, way]];
+  symCombos().forEach(c => {
+    const ma = mirrorAt(a, c[0], c[1]), mb = mirrorAt(p, c[0], c[1]);
+    if (ma && mb && !pairs.some(q => (q[0] === ma && q[1] === mb))) pairs.push([ma, mb, way.map(w => [w[0] * c[0], w[1], w[2] * c[1]])]);
+  });
+  const done = new Set();
+  pairs.forEach(q => {
+    /* у мотора и у ESC (по питанию) только один входной провод */
+    const sink = pair === 'battery+esc' ? (kind(q[0]) === 'esc' ? q[0] : q[1]) : (kind(q[0]) === 'motor' ? q[0] : q[1]);
+    if (done.has(sink.id)) return; done.add(sink.id);
+    const otherKind = pair === 'battery+esc' ? 'battery' : 'esc';
+    design.wires = design.wires.filter(w => {
+      const o = w.a === sink.id ? w.b : w.b === sink.id ? w.a : null;
+      return !o || kind(byId(o)) !== otherKind;
+    });
+    RB.addWire(design, q[0].id, q[1].id, wireGauge, q[2]);
+  });
+  cancelPending(); A.click(); A.click(); fx.sparks(RB.partPoint(p, 0, .5, 0), 8, .3);
+  rebuild(); renderHint();
+}
+
+function removeSel() {
+  if (!sel || testing) return;
+  snapshot();
+  if (sel.kind === 'part') {
+    const p = byId(sel.id); if (!p) return;
+    const ids = mirrorSet(p).map(s => s.p.id);
+    design.parts = design.parts.filter(q => !ids.includes(q.id));
+    design.links = design.links.filter(l => !ids.includes(l.from) && !ids.includes(l.to));
+    design.wires = design.wires.filter(w => !ids.includes(w.a) && !ids.includes(w.b));
+  } else if (sel.kind === 'struct') design.struct = design.struct.filter(s => s.id !== sel.id);
+  else if (sel.kind === 'link') design.links = design.links.filter(s => s.id !== sel.id);
+  else if (sel.kind === 'wire') design.wires = design.wires.filter(s => s.id !== sel.id);
+  else if (sel.kind === 'face') faceKeys(sel.id).forEach(k => { design.hull.faces[k] = { mat: 'none', th: 0 }; });
+  else if (sel.kind === 'hull') design.hull = null;
+  sel = null; A.thud(); rebuild();
+}
+function duplicateSel() {
+  const p = sel && sel.kind === 'part' && byId(sel.id); if (!p) return;
+  snapshot();
+  const q = RB.clone(p); q.id = 'p' + (design.seq++); q.pos[2] = lim(q.pos[2] - 1.5); q.pos[1] += .25;
+  design.parts.push(q); sel = { kind: 'part', id: q.id }; A.click(); rebuild();
+}
+function faceKeys(k) {
+  const out = new Set([k]);
+  const swapX = x => x.startsWith('L') ? 'R' + x.slice(1) : x.startsWith('R') ? 'L' + x.slice(1) : x;
+  const swapZ = x => x === 'front' ? 'rear' : x === 'rear' ? 'front' : x.replace(/[01]$/, d => d === '0' ? '1' : '0');
+  if (symX) out.add(swapX(k));
+  if (symZ) Array.from(out).forEach(x => out.add(swapZ(x)));
+  return Array.from(out);
+}
+/* перемещение узлов корпуса с учётом симметрии */
+const mirrorIdxX = i => Math.floor(i / 4) * 4 + [1, 0, 3, 2][i % 4];
+const mirrorIdxZ = i => (2 - Math.floor(i / 4)) * 4 + i % 4;
+function moveHull(start, idx, delta) {
+  const touched = new Map();
+  idx.forEach(i => touched.set(i, [delta.x, delta.y, delta.z]));
+  if (symX) Array.from(touched).forEach(([i, d]) => { const j = mirrorIdxX(i); if (!touched.has(j)) touched.set(j, [-d[0], d[1], d[2]]); else if (j !== i) { const e = touched.get(j); if (idx.includes(i) && idx.includes(j)) e[0] = -d[0] === e[0] ? e[0] : 0; } });
+  if (symZ) Array.from(touched).forEach(([i, d]) => { const j = mirrorIdxZ(i); if (!touched.has(j)) touched.set(j, [d[0], d[1], -d[2]]); });
+  design.hull.pts = start.map((p, i) => { const d = touched.get(i); return d ? [lim(p[0] + d[0]), clamp(p[1] + d[1], .1, 8), lim(p[2] + d[2])] : p.slice(); });
+}
+
+/* ================= МЫШЬ / КАСАНИЯ ================= */
+const input = { keys: {}, lmb: false, rmb: false, virt: {} };
+let ptr = null;
+canvas.addEventListener('contextmenu', e => e.preventDefault());
+canvas.addEventListener('pointerdown', e => {
+  A.init();
+  canvas.setPointerCapture(e.pointerId);
+  ptr = { x: e.clientX, y: e.clientY, lx: e.clientX, ly: e.clientY, button: e.button, moved: false, action: e.button === 0 ? 'orbit' : 'pan' };
+  if (mode === 'arena' || testing) {
+    if (e.button === 0) input.lmb = true; else if (e.button === 2) input.rmb = true;
+    ptr.action = e.button === 1 ? 'orbit' : 'none'; return;
+  }
+  if (e.button !== 0 || e.altKey) { if (e.altKey) ptr.action = 'orbit'; return; }
+  setRay(e);
+  if (tool === 'sculpt') {
+    const h = ray.intersectObjects(handles.children)[0];
+    if (h) {
+      snapshot();
+      const o = h.object;
+      ptr.action = 'handle'; ptr.data = o.userData; ptr.startPos = o.position.clone();
+      ptr.startHull = design.hull && RB.clone(design.hull.pts);
+      makeDragPlane(o.position, e.shiftKey);
+    }
+  } else if (tool === 'select') {
+    const hit = pick();
+    if (hit) {
+      sel = { kind: hit.kind, id: hit.id }; highlight(); renderInspector(); A.click();
+      if (hit.kind === 'part') {
+        const p = byId(hit.id);
+        ptr.action = 'part'; ptr.set = mirrorSet(p).map(s => Object.assign(s, { start: s.p.pos.slice() }));
+        makeDragPlane(V(...p.pos), e.shiftKey);
+      }
+    } else ptr.clear = true;
+  }
+});
+function makeDragPlane(pos, vertical) {
+  const n = vertical ? V(camera.position.x - pos.x, 0, camera.position.z - pos.z).normalize() : V(0, 1, 0);
+  ptr.vertical = vertical;
+  ptr.plane = new T.Plane().setFromNormalAndCoplanarPoint(n, pos);
+  ptr.origin = V(); if (!ray.ray.intersectPlane(ptr.plane, ptr.origin)) ptr.origin.copy(pos);
+}
+canvas.addEventListener('pointermove', e => {
+  /* вторая кнопка мыши приходит как pointermove, а не pointerdown */
+  if (ptr && e.pointerType === 'mouse' && (mode === 'arena' || testing)) { input.lmb = !!(e.buttons & 1); input.rmb = !!(e.buttons & 2); }
+  if (ptr) {
+    const dx = e.clientX - ptr.lx, dy = e.clientY - ptr.ly; ptr.lx = e.clientX; ptr.ly = e.clientY;
+    if (Math.hypot(e.clientX - ptr.x, e.clientY - ptr.y) > 5) ptr.moved = true;
+    if (ptr.action === 'orbit' && ptr.moved) { orbit.theta -= dx * .006; orbit.phi = clamp(orbit.phi - dy * .006, .12, 1.52); }
+    else if (ptr.action === 'pan' && ptr.moved) {
+      const r = V().setFromMatrixColumn(camera.matrix, 0), u = V().setFromMatrixColumn(camera.matrix, 1);
+      orbit.target.addScaledVector(r, -dx * orbit.dist * .0014).addScaledVector(u, dy * orbit.dist * .0014);
+      orbit.target.clampLength(0, 16);
+    } else if ((ptr.action === 'part' || ptr.action === 'handle') && ptr.moved) {
+      setRay(e);
+      const h = V(); if (!ray.ray.intersectPlane(ptr.plane, h)) return;
+      const d = h.sub(ptr.origin);
+      if (ptr.vertical) d.set(0, d.y, 0); else d.y = 0;
+      d.set(sn(d.x), sn(d.y), sn(d.z));
+      if (ptr.action === 'part') {
+        if (!ptr.saved) { snapshot(); ptr.saved = true; }
+        ptr.set.forEach(s => s.p.pos = [lim(s.start[0] + d.x * s.sx), clamp(s.start[1] + d.y, -.5, 9), lim(s.start[2] + d.z * s.sz)]);
+      } else if (ptr.data.struct) {
+        const s = design.struct.find(q => q.id === ptr.data.struct), p = ptr.startPos;
+        s.pts[ptr.data.i] = [lim(p.x + d.x), clamp(p.y + d.y, 0, 9), lim(p.z + d.z)];
+      } else moveHull(ptr.startHull, ptr.data.idx, d);
+      ptr.dirty = true;
+    }
+    return;
+  }
+  if (mode !== 'bench' || testing) return;
+  setRay(e);
+  if (tool === 'place' && ghost) {
+    const h = planeHit(level);
+    ghost.visible = !!h;
+    if (h) ghost.position.set(lim(sn(h.x)), level, lim(sn(h.z)));
+  } else if (['beam', 'tube', 'plate'].includes(tool)) {
+    const p = nodePoint(e); if (p) drawPreview(p);
+  } else if (tool === 'wire' && wireStart) {
+    const h = planeHit(level); if (h) drawPreview([sn(h.x), level, sn(h.z)]);
+  }
+});
+function pointerEnd(e) {
+  if (e.button === 0) input.lmb = false; else if (e.button === 2) input.rmb = false;
+  if (!ptr) return;
+  const p = ptr; ptr = null;
+  if (mode !== 'bench' || testing) return;
+  if (p.action === 'handle' && !p.moved) history.pop();
+  if (p.dirty) { rebuild(); return; }
+  if (p.moved || p.button !== 0) return;
+  setRay(e);
+  if (tool === 'select' && p.clear) { sel = null; highlight(); renderInspector(); }
+  else if (tool === 'place') {
+    const h = planeHit(level); if (h) placePart([lim(sn(h.x)), level, lim(sn(h.z))]);
+  } else if (['beam', 'tube', 'plate'].includes(tool)) {
+    const q = nodePoint(e); if (!q) return;
+    if (pending.some(a => V(...a).distanceTo(V(...q)) < .1)) return;
+    pending.push(q); A.click(); fx.sparks(V(...q), 6, .3);
+    if ((tool !== 'plate' && pending.length === 2) || pending.length === 4) { addStruct(pending.slice()); pending = []; }
+    drawPreview(); renderHint();
+  } else if (tool.startsWith('link-')) {
+    const h = pick(); if (h && h.kind === 'part') linkClick(h.id); else { linkFirst = null; sel = null; highlight(); renderHint(); }
+  } else if (tool === 'wire') {
+    const h = pick();
+    if (h && h.kind === 'part') wireClick(h.id);
+    else if (wireStart) {
+      let q = null;
+      if (h && h.point) q = [h.point.x, h.point.y + .15, h.point.z];
+      else { const g = planeHit(level); if (g) q = [sn(g.x), level, sn(g.z)]; }
+      if (q) { wireWay.push(q); A.click(); drawPreview(); renderHint(); }
+    }
+  }
+}
+canvas.addEventListener('pointerup', pointerEnd);
+canvas.addEventListener('pointercancel', () => { ptr = null; input.lmb = input.rmb = false; });
+canvas.addEventListener('wheel', e => { e.preventDefault(); orbit.dist = clamp(orbit.dist * (e.deltaY > 0 ? 1.1 : .9), 9, 70); }, { passive: false });
+
+/* ================= КЛАВИАТУРА (по e.code — не зависит от раскладки) ================= */
+addEventListener('keydown', e => {
+  if (/INPUT|SELECT/.test(e.target.tagName) && e.target.type !== 'range') return;
+  if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) { e.preventDefault(); if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); }
+  input.keys[e.code] = true;
+  if (mode === 'arena') {
+    if (e.code === 'KeyC') arena.cam = (arena.cam + 1) % 2;
+    if (e.code === 'Escape') exitArena();
+    return;
+  }
+  if (testing) { if (e.code === 'Escape') toggleTest(); return; }
+  if ((e.ctrlKey || e.metaKey) && e.code === 'KeyZ') { e.preventDefault(); return undo(); }
+  if (e.code === 'Delete' || e.code === 'Backspace') { e.preventDefault(); removeSel(); }
+  else if (e.code === 'Escape') { sel = null; setTool('select'); }
+  else if (e.code === 'Enter' && tool === 'plate' && pending.length === 3) { addStruct(pending.slice()); pending = []; drawPreview(); renderHint(); }
+  else if (e.code === 'KeyQ' || e.code === 'KeyE') { level = clamp(level + (e.code === 'KeyE' ? .25 : -.25), 0, 8); if (ghost) ghost.position.y = level; renderBottom(); }
+  else if (e.code === 'KeyR' && tool === 'place') { ghostRot = (ghostRot + 45) % 360; poseGhost(); }
+  else if (e.code === 'KeyT' && tool === 'place') { ghostPitch = (ghostPitch + 45) % 360; poseGhost(); }
+  else if ((e.code === 'BracketLeft' || e.code === 'BracketRight') && tool === 'place') { ghostS = clamp(ghostS + (e.code === 'BracketRight' ? .1 : -.1), .5, 2); poseGhost(); }
+  else if (e.code === 'KeyV') setTool('select');
+  else if (e.code === 'KeyG') setTool('sculpt');
+  else if (e.code === 'KeyD' && sel) duplicateSel();
+});
+addEventListener('keyup', e => input.keys[e.code] = false);
+addEventListener('blur', () => { input.keys = {}; input.lmb = input.rmb = false; input.virt = {}; });
+addEventListener('pointerup', () => { input.virt = {}; });
+
+function command() {
+  const k = input.keys, v = input.virt, arrows = mode === 'arena';
+  return {
+    ws: (k.KeyW || v.W || (arrows && k.ArrowUp) ? 1 : 0) - (k.KeyS || v.S || (arrows && k.ArrowDown) ? 1 : 0),
+    ad: (k.KeyA || v.A || (arrows && k.ArrowLeft) ? 1 : 0) - (k.KeyD || v.D || (arrows && k.ArrowRight) ? 1 : 0),
+    LMB: input.lmb || v.LMB, RMB: input.rmb || v.RMB, SPACE: k.Space || v.SPACE, SHIFT: k.ShiftLeft || k.ShiftRight || v.SHIFT
+  };
+}
+
+/* ================= ИНТЕРФЕЙС ВЕРСТАКА ================= */
+function renderTop() {
+  $('top').innerHTML =
+    '<span class="brand">СТАЛЬНАЯ ЛИГА</span><input id="dname" maxlength="24" style="width:150px;flex:none" value="' + design.name.replace(/[<>"&]/g, '') + '">' +
+    '<button data-a="undo" title="Отменить (Ctrl+Z)">' + I('undo') + '</button>' +
+    '<button data-a="base">' + I('blueprint') + 'Загрузить базовый чертёж</button>' +
+    '<button data-a="clear">' + I('trash') + 'Пустой стапель</button>' +
+    '<span class="sp"></span>' +
+    '<button data-a="test" class="' + (testing ? 'on' : '') + '">' + I(testing ? 'stop' : 'bolt') + (testing ? 'Завершить тест' : 'Тест на стапеле') + '</button>' +
+    '<button data-a="free">' + I('arena') + 'Полигон</button>' +
+    '<button data-a="ladder" class="go">' + I('trophy') + 'Турнир</button>' +
+    '<button data-a="trailer" title="Трейлер">' + I('film') + '</button>' +
+    '<button data-a="panels" title="Скрыть панели">' + I('plate') + '</button>' +
+    '<button data-a="mute" title="Звук">' + I('sound') + (A.muted ? 'выкл' : '') + '</button>';
+  $('dname').onchange = e => { design.name = e.target.value || 'БЕЗ ИМЕНИ'; store.set('steel_design', design); };
+}
+$('top').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  A.init(); A.click(); b.blur();
+  const a = b.dataset.a;
+  if (a === 'undo') undo();
+  else if (a === 'base' || a === 'clear') {
+    if (testing) toggleTest();
+    snapshot(); design = a === 'base' ? RB.baseDesign() : RB.emptyDesign(); sel = null; cancelPending(); setTool('select'); rebuild(); renderTop();
+    if (a === 'base') { A.weld(.8); for (let i = 0; i < 4; i++) fx.sparks(V(rnd(-3, 3), 2, rnd(-4, 4)), 25, .7); }
+    toast(a === 'base' ? 'Базовый чертёж собран. Нажмите «Тест на стапеле»' : 'Стапель очищен (отмена: Ctrl+Z)');
+  } else if (a === 'test') toggleTest();
+  else if (a === 'free') startArena(null);
+  else if (a === 'ladder') showLadder();
+  else if (a === 'trailer') location.href = 'trailer.html';
+  else if (a === 'panels') document.body.classList.toggle('nopanels');
+  else if (a === 'mute') { A.setMuted(!A.muted); renderTop(); }
+});
+
+const TABS = { hull: 'Корпус', motor: 'Моторы', wheel: 'Ходовая', weapon: 'Оружие', elec: 'Электрика', link: 'Связи' };
+function item(icon, title, desc, attr, on) { return '<button class="item ' + (on ? 'on' : '') + '" ' + attr + '>' + I(icon, 26) + '<span><b>' + title + '</b><small>' + desc + '</small></span></button>'; }
+const opts = (obj, cur, f) => Object.keys(obj).map(k => '<option value="' + k + '"' + (String(k) === String(cur) ? ' selected' : '') + '>' + (f ? f(obj[k]) : obj[k]) + '</option>').join('');
+function renderPalette() {
+  $('tabs').innerHTML = Object.keys(TABS).map(k => '<button data-tab="' + k + '" class="' + (tab === k ? 'on' : '') + '">' + TABS[k] + '</button>').join('');
+  let h = '';
+  const parts = kinds => Object.keys(RB.PARTS).filter(k => kinds.includes(RB.PARTS[k].kind)).map(k => { const p = RB.PARTS[k]; return item(k, p.name, p.desc + ' · ' + p.mass + ' кг', 'data-part="' + k + '"', tool === 'place' && placeType === k); }).join('');
+  if (tab === 'hull') {
+    h += item('hull', design.hull ? 'Заменить заготовку' : 'Заготовка корпуса', 'Каркас из 12 узлов и 10 листов для лепки', 'data-act="newhull"');
+    h += item('sculpt', 'Лепка формы (G)', 'Тяните вершины, рёбра, грани. Shift — по высоте', 'data-tool="sculpt"', tool === 'sculpt');
+    h += item('beam', 'Балка', 'Квадратный профиль: 2 точки', 'data-tool="beam"', tool === 'beam');
+    h += item('tube', 'Труба', 'Лёгкая труба: 2 точки', 'data-tool="tube"', tool === 'tube');
+    h += item('plate', 'Бронелист', '4 точки (или 3 + Enter)', 'data-tool="plate"', tool === 'plate');
+    h += '<h4>Материал новых элементов</h4><div class="row"><label>Материал</label><select id="smat">' + opts({ steel: 'Сталь', titan: 'Титан', alu: 'Алюминий', poly: 'Поликарбонат' }, structMat) + '</select></div><div class="row"><label>Толщина, мм</label><input id="sth" type="number" min="2" max="10" value="' + structTh + '"></div>';
+    if (design.hull) h += '<h4>Все листы корпуса</h4><div class="wrap">' + ['steel:3', 'titan:5', 'alu:5', 'poly:8'].map(s => { const a = s.split(':'); return '<button data-all="' + s + '">' + RB.MATERIALS[a[0]].name + ' ' + a[1] + '</button>'; }).join('') + '<button data-act="selhull">' + I('hull', 15) + 'Выбрать корпус</button></div>';
+  } else if (tab === 'motor') h = parts(['motor', 'actuator']);
+  else if (tab === 'wheel') h = parts(['wheel']) + '<p class="tip">2, 4, 6, 8 колёс — сколько угодно. Внутри корпуса они защищены от пил, снаружи дают устойчивость. Нижняя точка колеса должна быть ниже днища.</p>';
+  else if (tab === 'weapon') h = parts(['weapon']) + '<p class="tip">Оружие смотрит вперёд (+Z). Поворот: R/T перед установкой или ползунками после.</p>';
+  else if (tab === 'elec') {
+    h = parts(['battery', 'esc']) + item('wire', 'Тянуть провод', 'Клемма → промежуточные точки → клемма', 'data-tool="wire"', tool === 'wire') +
+      '<div class="row"><label>Сечение</label><select id="gauge">' + opts(RB.WIRES, wireGauge, o => o.name) + '</select></div><p class="tip">АКБ → ESC → мотор. Клавиши назначаются в свойствах каждого ESC. Ток выше лимита провода вызывает нагрев и перегорание.</p>';
+  } else {
+    h = item('direct', 'Прямой вал', 'До 24 см. Надёжно', 'data-tool="link-direct"', tool === 'link-direct') +
+      item('gear', 'Шестерни', 'До 38 см. Передаточное число', 'data-tool="link-gear"', tool === 'link-gear') +
+      item('belt', 'Ремень', 'До 85 см. Открытый ремень могут перебить', 'data-tool="link-belt"', tool === 'link-belt') +
+      '<div class="row"><label>Передача</label><select id="ratio">' + ratioOpts(linkRatio) + '</select></div><p class="tip">Сначала мотор (или цилиндр), затем колесо или оружие. Один мотор может крутить несколько колёс.</p>';
+  }
+  $('pal').innerHTML = h;
+  const bind = (id, fn) => { const el = $(id); if (el) el.onchange = () => { fn(el.value); el.blur(); }; };
+  bind('smat', v => structMat = v); bind('sth', v => structTh = clamp(+v || 4, 2, 10)); bind('gauge', v => wireGauge = v); bind('ratio', v => linkRatio = +v);
+}
+const ratioOpts = cur => [[.6, '0.6 : 1 — скорость'], [1, '1 : 1'], [1.6, '1.6 : 1'], [2.5, '2.5 : 1 — тяга']].concat([.6, 1, 1.6, 2.5].includes(+cur) ? [] : [[cur, cur + ' : 1']]).map(o => '<option value="' + o[0] + '"' + (+o[0] === +cur ? ' selected' : '') + '>' + o[1] + '</option>').join('');
+$('tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; tab = b.dataset.tab; A.click(); renderPalette(); });
+$('pal').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b || testing) return;
+  A.init(); A.click(); b.blur();
+  if (b.dataset.part) setTool('place', b.dataset.part);
+  else if (b.dataset.tool) setTool(tool === b.dataset.tool ? 'select' : b.dataset.tool);
+  else if (b.dataset.act === 'newhull') {
+    snapshot(); design.hull = RB.makeHull({ hr: 2.6, hm: 2.4, hf: 2.2 }); A.weld(.9);
+    design.hull.pts.forEach(p => fx.sparks(V(...p), 8, .5));
+    setTool('sculpt'); rebuild(); renderPalette();
+  } else if (b.dataset.act === 'selhull') { setTool('select'); sel = { kind: 'hull' }; renderInspector(); }
+  else if (b.dataset.all) {
+    snapshot(); const a = b.dataset.all.split(':');
+    Object.keys(design.hull.faces).forEach(k => design.hull.faces[k] = { mat: a[0], th: +a[1] });
+    A.weld(.4); rebuild();
+  }
+});
+function renderBottom() {
+  const b = (a, on, icon, text) => '<button data-b="' + a + '" class="' + (on ? 'on' : '') + '">' + I(icon, 17) + text + '</button>';
+  $('bottom').innerHTML = b('select', tool === 'select', 'select', 'Выбор (V)') + b('sculpt', tool === 'sculpt', 'sculpt', 'Лепка (G)') +
+    b('symx', symX, 'symx', 'Симметрия X') + b('symz', symZ, 'symx', 'Симметрия Z') + b('snap', snap > 0, 'sculpt', 'Привязка ' + (snap ? snap * 10 + ' см' : 'нет')) +
+    '<span>Уровень Y: <b>' + (level * 10).toFixed(1) + ' см</b></span><button data-b="down">Q −</button><button data-b="up">E +</button>' +
+    b('lid', design.lid !== 'closed', 'lid', 'Крышка: ' + ({ closed: 'закрыта', open: 'откинута', off: 'скрыта' })[design.lid]) +
+    b('del', false, 'trash', 'Удалить') + b('top', false, 'hull', 'Вид сверху');
+}
+$('bottom').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return; b.blur(); A.click();
+  const a = b.dataset.b;
+  if (testing && a !== 'top') return toast('Сначала завершите тест на стапеле');
+  if (a === 'select' || a === 'sculpt') return setTool(a);
+  if (a === 'symx') symX = !symX; else if (a === 'symz') symZ = !symZ;
+  else if (a === 'snap') snap = snap === .25 ? .5 : snap === .5 ? 0 : .25;
+  else if (a === 'up' || a === 'down') level = clamp(level + (a === 'up' ? .25 : -.25), 0, 8);
+  else if (a === 'lid') { design.lid = { closed: 'open', open: 'off', off: 'closed' }[design.lid]; rebuild(true); }
+  else if (a === 'del') removeSel();
+  else if (a === 'top') { orbit.phi = orbit.phi < .3 ? 1.02 : .13; orbit.theta = Math.PI; }
+  renderBottom();
+});
+function renderHint() {
+  let h = 'ЛКМ по пустому месту — вращать камеру · ПКМ — панорама · колесо — зум';
+  if (testing) h = '';
+  else if (tool === 'place') h = 'Клик — установить · R поворот · T наклон · [ ] размер · Q/E высота · Esc — выход';
+  else if (tool === 'sculpt') h = design.hull || design.struct.length ? 'Жёлтые — вершины, голубые — рёбра, оранжевые — грани. Shift — тянуть по высоте · Alt — вращать камеру' : 'Сначала добавьте заготовку корпуса или балки';
+  else if (['beam', 'tube', 'plate'].includes(tool)) h = 'Точка ' + (pending.length + 1) + ' · привязка к узлам · высота Q/E' + (tool === 'plate' ? ' · Enter — треугольный лист' : '');
+  else if (tool.startsWith('link-')) h = linkFirst ? 'Теперь выберите вторую деталь' : 'Выберите мотор или цилиндр, затем колесо или оружие';
+  else if (tool === 'wire') h = wireStart ? 'Клики по пустому месту и листам задают трассу (точек: ' + wireWay.length + '). Клик по второй детали — подключить' : 'Кликните по АКБ, ESC или мотору';
+  else if (!design.hull && !design.parts.length) h = 'Стапель пуст. Добавьте заготовку корпуса, балки или нажмите «Загрузить базовый чертёж»';
+  $('hint').textContent = h;
+}
+
+/* ---------- свойства ---------- */
+function slider(label, key, val, min, max, step, unit) {
+  return '<div class="row"><label>' + label + '</label><input type="range" data-k="' + key + '" min="' + min + '" max="' + max + '" step="' + step + '" value="' + val + '"><span style="width:42px;text-align:right">' + (+val).toFixed(step < 1 ? 2 : 0) + (unit || '') + '</span></div>';
+}
+const partLabel = id => { const p = byId(id); if (!p) return '—'; const side = p.pos[0] > .3 ? ' (лев.)' : p.pos[0] < -.3 ? ' (прав.)' : ''; return RB.PARTS[p.type].name + side; };
+function renderInspector() {
+  const el = $('insp'); let h = '';
+  if (testing) { el.innerHTML = '<h4>Стенд под напряжением</h4><p class="tip">W/S, A/D, ЛКМ, ПКМ, Пробел, Shift — как в бою. Стрелки и средняя кнопка — камера. Редактирование отключено.</p>'; return; }
+  if (!sel) { el.innerHTML = '<h4>Свойства</h4><p class="tip">Выберите деталь, лист, провод или передачу. Детали перетаскиваются мышью (Shift — по высоте).</p>'; return; }
+  const del = '<div class="wrap" style="margin-top:6px">' + (sel.kind === 'part' ? '<button data-c="dup">' + I('copy', 15) + 'Копия (D)</button>' : '') + '<button data-c="del">' + I('trash', 15) + (sel.kind === 'face' ? 'Снять лист' : 'Удалить') + '</button></div>';
+  if (sel.kind === 'part') {
+    const p = byId(sel.id); if (!p) { sel = null; return renderInspector(); }
+    const def = RB.PARTS[p.type], c = machine.byId[p.id];
+    h = '<h4>' + I(p.type, 16) + ' ' + def.name + '</h4><div class="tip">' + RB.partMass(p).toFixed(1) + ' кг' + (def.amps ? ' · ' + def.amps + ' А' : '') + ' · ' + (c.anchored ? 'закреплено на раме' : '<span style="color:#f08a6b">висит в воздухе — нет опоры</span>') + '</div>';
+    ['X', 'Y', 'Z'].forEach((n, i) => h += slider('Поз. ' + n, 'pos' + i, p.pos[i], i === 1 ? -.5 : -10, i === 1 ? 9 : 10, .25));
+    ['X', 'Y', 'Z'].forEach((n, i) => h += slider('Поворот ' + n, 'rot' + i, p.rot[i], 0, 360, 5, '°'));
+    h += slider('Размер', 's', p.s, .5, 2, .05);
+    h += '<div class="row"><label>Крепление</label><select data-k="mount">' + opts(RB.MOUNTS, p.mount, o => o.name) + '</select></div>';
+    if (def.kind === 'esc') {
+      h += '<h4>Какие клавиши включают</h4><div class="wrap">' + Object.keys(RB.KEYS).map(k => '<button data-key="' + k + '" class="' + (p.keys.includes(k) ? 'on' : '') + '">' + RB.KEYS[k] + '</button>').join('') + '</div><p class="tip">Ходовым моторам: W/S + A/D — танковый разворот. Оружию: ЛКМ, ПКМ, Пробел или Shift.</p>';
+    }
+    const ls = design.links.filter(l => l.from === p.id || l.to === p.id), ws = design.wires.filter(w => w.a === p.id || w.b === p.id);
+    if (ls.length || ws.length) {
+      h += '<h4>Соединения</h4>';
+      ls.forEach(l => h += '<div class="row"><button data-s="link:' + l.id + '" style="flex:1;justify-content:flex-start">' + I(l.type, 15) + partLabel(l.from === p.id ? l.to : l.from) + '</button></div>');
+      ws.forEach(w => h += '<div class="row"><button data-s="wire:' + w.id + '" style="flex:1;justify-content:flex-start">' + I('wire', 15) + partLabel(w.a === p.id ? w.b : w.a) + '</button></div>');
+    }
+  } else if (sel.kind === 'face') {
+    const f = design.hull && design.hull.faces[sel.id]; if (!f) { sel = null; return renderInspector(); }
+    const rec = machine.faces.find(x => x.key === sel.id);
+    h = '<h4>' + RB.FACE_NAMES[sel.id] + '</h4><div class="tip">' + rec.mass.toFixed(1) + ' кг · прочность ' + rec.maxHp.toFixed(0) + '</div><div class="row"><label>Материал</label><select data-k="fmat">' + opts(RB.MATERIALS, f.mat, o => o.name) + '</select></div>' + slider('Толщина, мм', 'fth', f.th, 2, 10, 1);
+  } else if (sel.kind === 'hull') {
+    if (!design.hull) { sel = null; return renderInspector(); }
+    h = '<h4>Корпус целиком</h4>' + slider('Ширина', 'hw', 1, .9, 1.1, .02, '×') + slider('Длина', 'hl', 1, .9, 1.1, .02, '×') + slider('Высота', 'hh', 1, .9, 1.1, .02, '×') + '<p class="tip">Потяните ползунок и отпустите — масштаб применится к корпусу. Листы меняются по клику на них.</p>';
+  } else if (sel.kind === 'struct') {
+    const s = design.struct.find(x => x.id === sel.id); if (!s) { sel = null; return renderInspector(); }
+    h = '<h4>' + ({ beam: 'Балка', tube: 'Труба', plate: 'Бронелист' })[s.type] + '</h4><div class="row"><label>Материал</label><select data-k="smat">' + opts({ steel: 'Сталь', titan: 'Титан', alu: 'Алюминий', poly: 'Поликарбонат' }, s.mat) + '</select></div>' + slider('Толщина, мм', 'sth', s.th, 2, 10, 1) + '<p class="tip">Концы тянутся в режиме «Лепка».</p>';
+  } else if (sel.kind === 'link') {
+    const l = design.links.find(x => x.id === sel.id); if (!l) { sel = null; return renderInspector(); }
+    h = '<h4>Передача</h4><div class="tip">' + partLabel(l.from) + ' → ' + partLabel(l.to) + '</div><div class="row"><label>Тип</label><select data-k="ltype">' + opts(RB.LINKS, l.type, o => o.name) + '</select></div><div class="row"><label>Число</label><select data-k="lratio">' + ratioOpts(l.ratio) + '</select></div>';
+  } else if (sel.kind === 'wire') {
+    const w = design.wires.find(x => x.id === sel.id); if (!w) { sel = null; return renderInspector(); }
+    h = '<h4>Провод</h4><div class="tip">' + partLabel(w.a) + ' → ' + partLabel(w.b) + '</div><div class="row"><label>Сечение</label><select data-k="gauge">' + opts(RB.WIRES, w.g, o => o.name) + '</select></div><div class="tip">Лимит ' + RB.WIRES[w.g].cap + ' А</div>';
+  }
+  el.innerHTML = h + del;
+}
+let sliderActive = false, hullStart = null;
+function applyProp(k, v, el) {
+  if (sel.kind === 'part') {
+    const p = byId(sel.id);
+    mirrorSet(p).forEach(s => {
+      const q = s.p;
+      if (k.startsWith('pos')) { const i = +k[3]; q.pos[i] = +v * (i === 0 ? s.sx : i === 2 ? s.sz : 1); }
+      else if (k.startsWith('rot')) { const r = p.rot.slice(); if (q === p) q.rot[+k[3]] = +v; else { r[+k[3]] = +v; q.rot = mirrorRot(p.type, r, s.sx, s.sz); } }
+      else if (k === 's') q.s = +v;
+      else if (k === 'mount') q.mount = +v;
+    });
+  } else if (sel.kind === 'face') {
+    faceKeys(sel.id).forEach(key => {
+      const f = design.hull.faces[key];
+      if (k === 'fmat') { f.mat = v; f.th = RB.MATERIALS[v].th; } else if (f.mat !== 'none') f.th = +v;
+    });
+  } else if (sel.kind === 'hull') {
+    const i = { hw: 0, hh: 1, hl: 2 }[k];
+    design.hull.pts = hullStart.map(p => { const q = p.slice(); q[i] = i === 1 ? .5 + (p[1] - .5) * +v : p[i] * +v; return q; });
+  } else if (sel.kind === 'struct') {
+    const s = design.struct.find(x => x.id === sel.id); if (k === 'smat') s.mat = v; else s.th = +v;
+  } else if (sel.kind === 'link') {
+    const l = design.links.find(x => x.id === sel.id); if (k === 'ltype') l.type = v; else l.ratio = +v;
+  } else if (sel.kind === 'wire') design.wires.find(x => x.id === sel.id).g = v;
+}
+$('insp').addEventListener('input', e => {
+  const k = e.target.dataset.k; if (!k || e.target.type !== 'range' || !sel) return;
+  if (!sliderActive) { snapshot(); sliderActive = true; if (sel.kind === 'hull') hullStart = RB.clone(design.hull.pts); }
+  applyProp(k, e.target.value);
+  const sp = e.target.nextElementSibling; if (sp) sp.textContent = (+e.target.value).toFixed(+e.target.step < 1 ? 2 : 0);
+  rebuild(true);
+});
+$('insp').addEventListener('change', e => {
+  const k = e.target.dataset.k; if (!k || !sel) return;
+  if (e.target.type !== 'range') { snapshot(); applyProp(k, e.target.value); A.click(); }
+  sliderActive = false; e.target.blur(); rebuild();
+});
+$('insp').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return; b.blur(); A.click();
+  if (b.dataset.c === 'del') removeSel();
+  else if (b.dataset.c === 'dup') duplicateSel();
+  else if (b.dataset.s) { const a = b.dataset.s.split(':'); sel = { kind: a[0], id: a[1] }; highlight(); renderInspector(); }
+  else if (b.dataset.key) {
+    snapshot();
+    const p = byId(sel.id), k = b.dataset.key, has = p.keys.includes(k);
+    mirrorSet(p).forEach(s => { s.p.keys = s.p.keys.filter(x => x !== k); if (!has) s.p.keys.push(k); });
+    rebuild();
+  }
+});
+
+/* ---------- диагностика ---------- */
+function renderDiag() {
+  const s = machine.stats;
+  const pct = v => Math.round(v * 100);
+  const bar = (v, col) => '<div class="bar"><i style="width:' + clamp(v * 100, 0, 100) + '%;background:' + col + '"></i></div>';
+  const over = s.mass > RB.WEIGHT_LIMIT;
+  let h = '<h4>Инженерный расчёт</h4><div class="row"><label>Масса</label><b style="color:' + (over ? '#f08a6b' : '#fff') + '">' + s.mass.toFixed(1) + ' / 110 кг</b></div>' + bar(s.mass / 110, over ? '#b8402a' : '#8f9a6a') +
+    '<div class="row" style="margin-top:6px"><label>Высота ЦТ</label>' + (s.comH * 10).toFixed(0) + ' см</div>' +
+    '<div class="row"><label>Корма / нос</label>' + pct(1 - s.front) + ' / ' + pct(s.front) + ' %</div>' + bar(s.front, '#7d93a6') +
+    '<div class="row" style="margin-top:4px"><label>Прав / лев</label>' + pct(1 - s.left) + ' / ' + pct(s.left) + ' %</div>' + bar(s.left, '#7d93a6') +
+    '<div class="row" style="margin-top:4px"><label>Опрокид.</label>' + (s.tipAccel > 75 ? 'устойчива' : s.tipAccel > 40 ? 'умеренный риск' : 'перевернётся на вираже') + '</div>' +
+    '<div class="row"><label>Пиковый ток</label>' + s.peak + ' А' + (s.maxA ? ' из ' + s.maxA : '') + '</div>' +
+    '<div class="row"><label>Привод</label>' + s.driven + ' кол. · оружий: ' + s.weapons + '</div><h4>Замечания</h4>';
+  h += s.warn.length ? s.warn.map(w => '<div class="warn ' + w[0] + '">' + I('warn', 14) + '<span>' + w[1] + '</span></div>').join('') : '<div class="warn ok">' + I('check', 14) + 'Конструкция готова к выходу на ринг</div>';
+  $('diag').innerHTML = h;
+}
+
+/* ================= ТЕСТ НА СТАПЕЛЕ ================= */
+function toggleTest() {
+  if (!testing) {
+    setTool('select'); sel = null; testing = true; cancelPending(); A.init(); A.horn();
+    rebuild();
+    const lf = lift(); stand.visible = true;
+    const low = design.hull ? Math.min(...design.hull.pts.map(p => p[1])) : machine.bmin.y + .3;
+    const top = Math.max(.2, lf + low - .05);
+    stand.children.forEach(c => { c.scale.y = top; c.position.y = top / 2; });
+    $('testbox').style.display = 'block';
+    $('testbox').innerHTML = '<div id="tread"></div><div class="wrap" style="justify-content:center;margin:6px 0 0">' + ['W', 'A', 'S', 'D', 'LMB', 'RMB', 'SPACE', 'SHIFT'].map(k => '<button data-v="' + k + '" style="min-width:44px">' + (RB.KEYS[k] || k) + '</button>').join('') + '</div>';
+    $('testbox').querySelectorAll('[data-v]').forEach(b => {
+      b.onpointerdown = e => { e.preventDefault(); A.init(); input.virt[b.dataset.v] = true; };
+      b.onpointerup = b.onpointerleave = () => input.virt[b.dataset.v] = false;
+    });
+  } else {
+    testing = false; stand.visible = false; $('testbox').style.display = 'none';
+    input.lmb = input.rmb = false; input.virt = {}; A.loops(0, 0, 0); rebuild();
+  }
+  renderTop(); renderHint(); renderInspector();
+}
+let tAcc = 0;
+function updateTest(dt) {
+  const cmd = command();
+  machine.step(dt, cmd);
+  if (machine.firedEvents.hiss) A.hiss();
+  if (machine.firedEvents.burn) { toast(machine.firedEvents.burn); A.boom(); }
+  A.loops(machine.motorLoad, machine.motorPitch, machine.maxSpin);
+  machine.wires.forEach(w => { if (w.heat > .6 && Math.random() < dt * 8 * w.heat) { const p = w.curve.getPoint(Math.random()); machine.body.localToWorld(p); fx.smoke(p, w.alive ? 0x777777 : 0x222222); } });
+  if (machine.maxSpin > 1.2 && Math.random() < dt * 3) { const c = machine.comps.find(c => c.def.spin && c.spin > 1.2); if (c) fx.sparks(machine.body.localToWorld(c.local.clone().add(V(0, -.8, 0))), 3, .3); }
+  const k = input.keys;
+  orbit.theta += ((k.ArrowRight ? 1 : 0) - (k.ArrowLeft ? 1 : 0)) * dt * 1.6;
+  orbit.phi = clamp(orbit.phi + ((k.ArrowDown ? 1 : 0) - (k.ArrowUp ? 1 : 0)) * dt, .12, 1.52);
+  tAcc += dt; if (tAcc < .12) return; tAcc = 0;
+  const hot = machine.wires.reduce((a, w) => Math.max(a, w.heat), 0), eh = machine.comps.reduce((a, c) => c.kind === 'esc' ? Math.max(a, c.heat) : a, 0);
+  const bar = (v, c) => '<div class="bar" style="flex:1"><i style="width:' + clamp(v * 100, 0, 100) + '%;background:' + c + '"></i></div>';
+  const s = machine.stats, el = $('tread');
+  if (el) el.innerHTML = '<div class="row"><label>Ток</label>' + bar(machine.current / Math.max(1, s.maxA), '#d7a514') + '<b style="width:60px;text-align:right">' + machine.current.toFixed(0) + ' А</b></div><div class="row"><label>Нагрев провод.</label>' + bar(hot, '#d4542c') + '<b style="width:60px;text-align:right">' + (25 + hot * 160).toFixed(0) + ' °C</b></div><div class="row"><label>Нагрев ESC</label>' + bar(eh, '#d4542c') + '<b style="width:60px;text-align:right">' + (25 + eh * 100).toFixed(0) + ' °C</b></div><div class="tip" style="margin:0">ЦТ: ' + (s.comH * 10).toFixed(0) + ' см · нос ' + Math.round(s.front * 100) + '% / корма ' + Math.round((1 - s.front) * 100) + '% · обороты оружия ' + Math.round(machine.maxSpin * 3200) + ' об/мин</div>';
+}
+
+/* ================= АРЕНА ================= */
+const arena = { scene: null, on: false, bots: [], saws: [], pillars: [], dummies: [], debris: [], cam: 0 };
+function ensureArena() {
+  if (arena.scene) return;
+  const s = arena.scene = new T.Scene(); s.environment = env;
+  arena.info = RB.buildArena(s);
+  arena.fx = RB.FX(s);
+  arena.dyn = new T.Group(); s.add(arena.dyn);
+}
+function makeBot(d, isPlayer, x, z, yaw) {
+  const m = RB.compile(d);
+  m.setLid('closed');
+  m.body.position.set(0, -m.centerY, 0);
+  arena.dyn.add(m.root);
+  const b = { m, name: d.name, isPlayer, x, z, yaw, y: 0, vy: 0, roll: 0, rollV: 0, v: 0, w: 0, kx: 0, kz: 0, kw: 0, immobile: 0, ko: null, dealt: 0, tip: 0, stuck: 0, back: 0, smoke: 0, wallCd: 0, sawCd: 0, ramCd: 0 };
+  const ds = m.comps.filter(c => c.kind === 'weapon');
+  b.mainWeapon = ds.find(c => c.drive) || null;
+  pose(b);
+  return b;
+}
+function pose(b) {
+  const m = b.m, hw = (m.bmax.x - m.bmin.x) / 2;
+  const h = Math.abs(Math.cos(b.roll)) * m.halfH + Math.abs(Math.sin(b.roll)) * hw;
+  m.root.position.set(b.x, b.y + h, b.z); m.root.rotation.y = b.yaw; m.tilt.rotation.z = b.roll;
+}
+function startArena(opp) {
+  if (testing) toggleTest();
+  const s = machine.stats;
+  if (opp !== null) {
+    const probs = [];
+    if (s.mass > RB.WEIGHT_LIMIT) probs.push('перевес ' + s.mass.toFixed(1) + ' кг');
+    if (!s.driven) probs.push('нет запитанных ведущих колёс');
+    if (probs.length) { closeModal(); return toast('Инспекция не пройдена: ' + probs.join(', ')); }
+  } else if (!design.parts.length) return toast('На стапеле нет машины. Соберите её или загрузите базовый чертёж');
+  A.init(); closeModal(); ensureArena();
+  arena.dyn.children.slice().forEach(c => { if (c.userData.machine) c.userData.machine.dispose(); });
+  arena.bots.forEach(b => b.m.dispose());
+  arena.debris.forEach(d => arena.scene.remove(d.mesh));
+  arena.dyn.clear();
+  Object.assign(arena, { bots: [], saws: [], pillars: [], dummies: [], debris: [], opp, t: 0, time: 180, count: 3.6, over: false, lastBeep: 4, on: true });
+  $('log').innerHTML = '';
+  const H = arena.info.half;
+  const player = makeBot(RB.clone(design), true, 0, -22, 0);
+  arena.bots.push(player);
+  [[-18, 0, 0], [18, 0, 0]].forEach((p, i) => { const g = RB.makeSawSlot(); g.position.set(p[0], 0, p[1]); arena.dyn.add(g); arena.saws.push({ g, x: p[0], z: p[1], phase: i * 4.5, up: 0 }); });
+  [[-H + 6, -H + 6], [H - 6, -H + 6], [-H + 6, H - 6], [H - 6, H - 6]].forEach(p => {
+    const g = new T.Group(); g.position.set(p[0], 0, p[1]);
+    RB.cyl(3, 2.4, 'hazard', 'y', 0, 1.2, 0, g); RB.cyl(2.4, .5, 'dark', 'y', 0, 2.6, 0, g);
+    arena.dyn.add(g); arena.pillars.push({ x: p[0], z: p[1], r: 3.1 });
+  });
+  if (opp === null) {
+    [[-10, 8], [0, 14], [10, 8], [-14, -12], [14, -12], [0, 30]].forEach(p => { const g = RB.makeDummy(); g.position.set(p[0], 0, p[1]); arena.dyn.add(g); arena.dummies.push({ g, x: p[0], z: p[1], y: 0, vx: 0, vz: 0, vy: 0, rx: 0, spin: 0 }); });
+    arena.count = 0;
+  } else {
+    const e = makeBot(RB.opponentDesign(opp), false, 0, 22, Math.PI);
+    arena.bots.push(e);
+  }
+  mode = 'arena'; input.keys = {}; input.lmb = input.rmb = false;
+  $('bench').style.display = 'none'; $('hud').style.display = 'block'; A.loops(0, 0, 0);
+  $('arenabtns').innerHTML = '<button data-h="cam">Камера (C)</button><button data-h="restart">' + I('undo', 15) + 'Заново</button><button data-h="exit">' + I('back', 15) + 'На верстак (Esc)</button>';
+  const p = arena.bots[0];
+  camera.position.set(p.x, 14, p.z - 20); arena.look = V(p.x, 1, p.z);
+  const binds = p.m.comps.filter(c => c.kind === 'esc').map(c => c.p.keys.map(k => RB.KEYS[k]).join(' + ')).filter((v, i, a) => v && a.indexOf(v) === i);
+  logMsg('Каналы: ' + (binds.join(' | ') || 'нет'));
+  if (opp === null) logMsg('Свободный полигон: манекены, напольные пилы, отбойники');
+}
+function exitArena() {
+  arena.on = false; mode = 'bench'; input.keys = {}; input.lmb = input.rmb = false; closeModal();
+  $('hud').style.display = 'none'; $('bench').style.display = 'block'; A.loops(0, 0, 0);
+}
+$('arenabtns').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return; b.blur(); A.click();
+  if (b.dataset.h === 'cam') arena.cam = (arena.cam + 1) % 2;
+  else if (b.dataset.h === 'restart') startArena(arena.opp);
+  else exitArena();
+});
+function logMsg(t) {
+  const d = document.createElement('div'); d.textContent = t; $('log').appendChild(d);
+  while ($('log').children.length > 6) $('log').firstChild.remove();
+  setTimeout(() => d.remove(), 7000);
+}
+
+/* ---------- разрушения ---------- */
+function toDebris(mesh, power) {
+  arena.scene.attach(mesh);
+  arena.debris.push({ mesh, v: V(rnd(-10, 10), rnd(8, 18), rnd(-10, 10)).multiplyScalar(power || 1), r: V(rnd(-7, 7), rnd(-7, 7), rnd(-7, 7)), life: 30 });
+}
+function dropWire(w) { if (!w.alive) return; w.alive = false; w.mesh.visible = false; }
+function cutLink(bot, l, why) {
+  if (!l.alive) return; l.alive = false; l.group.visible = false; A.squeal();
+  logMsg(bot.name + ': ' + why);
+}
+function detach(bot, c) {
+  if (!c.alive && !c.mesh.parent) return;
+  if (c.gone) return; c.gone = true; c.alive = false;
+  bot.m.links.forEach(l => { if (l.a === c || l.b === c) cutLink(bot, l, 'разорвана передача'); });
+  bot.m.wires.forEach(w => { if (w.a === c || w.b === c) dropWire(w); });
+  bot.m.root.updateMatrixWorld(true);
+  toDebris(c.mesh, c.kind === 'weapon' ? .7 : 1);
+  logMsg(bot.name + ': отлетело — ' + c.def.name); A.clang(.8);
+}
+function breakComp(bot, c) {
+  if (!c.alive) return;
+  c.alive = false;
+  logMsg(bot.name + ': выведено из строя — ' + c.def.name);
+  if (c.kind === 'battery') { A.boom(); const p = bot.m.body.localToWorld(c.local.clone()); arena.fx.sparks(p, 90, 1.3); for (let i = 0; i < 8; i++) arena.fx.smoke(p.clone().add(V(rnd(-1, 1), rnd(0, 1), rnd(-1, 1))), 0x222222); }
+  if (c.kind === 'weapon') c.spin = 0;
+}
+function destroyFace(bot, f) {
+  f.alive = false;
+  const me = f.mesh; if (!me) return;
+  bot.m.root.updateMatrixWorld(true);
+  const c = f.center.clone(); if (f.key.startsWith('top')) c.sub(bot.m.hinge);
+  me.geometry.translate(-c.x, -c.y, -c.z); me.children.forEach(ch => ch.position.sub(c)); me.position.add(c);
+  bot.m.root.updateMatrixWorld(true);
+  toDebris(me, 1);
+  logMsg(bot.name + ': сорван лист «' + RB.FACE_NAMES[f.key] + '»');
+}
+function damage(bot, world, dmg, from) {
+  if (dmg <= 0 || arena.over) return;
+  const m = bot.m;
+  m.root.updateMatrixWorld(true);
+  const local = m.body.worldToLocal(world.clone());
+  if (from) from.dealt += dmg;
+  m.core -= dmg * .35;
+  let plateK = 1;
+  let ext = null, ed = 2.2;
+  m.comps.forEach(c => { if (c.gone || (c.kind !== 'wheel' && c.kind !== 'weapon')) return; const d = c.local.distanceTo(local) / Math.max(.8, c.p.s); if (d < ed) { ed = d; ext = c; } });
+  if (ext) {
+    plateK = .55;
+    ext.hp -= dmg * (ext.kind === 'wheel' ? .75 : .4); ext.mountHp -= dmg * .5;
+    if (ext.mountHp <= 0) detach(bot, ext); else if (ext.hp <= 0) breakComp(bot, ext);
+  }
+  let face = null, fd = 1e9;
+  m.faces.forEach(f => {
+    let d = f.center.distanceTo(local);
+    RB.FACES[f.key].forEach(i => d = Math.min(d, V(...m.d.hull.pts[i]).lerp(f.center, .45).distanceTo(local)));
+    if (d < fd) { fd = d; face = f; }
+  });
+  let inner = dmg * .9, hole = true;
+  if (face && face.alive && fd < 4) {
+    hole = false; inner = dmg * .15;
+    face.hp -= dmg * plateK; m.core -= dmg * .08;
+    if (face.hp <= 0) destroyFace(bot, face);
+  } else m.core -= dmg * (face ? .3 : .15);
+  m.struct.forEach(s => { if (s.alive && s.center.distanceTo(local) < 2.5) { s.hp -= dmg * .5; if (s.hp <= 0) { s.alive = false; m.root.updateMatrixWorld(true); toDebris(s.group, .5); logMsg(bot.name + ': оторван элемент рамы'); } } });
+  let best = null, bd = 3.4;
+  m.comps.forEach(c => { if (c.gone || c.kind === 'wheel' || c.kind === 'weapon') return; const d = c.local.distanceTo(local); if (d < bd) { bd = d; best = c; } });
+  if (best) {
+    best.hp -= inner; best.mountHp -= inner * .6;
+    if (best.mountHp <= 0) detach(bot, best); else if (best.hp <= 0) breakComp(bot, best);
+  }
+  if (hole || dmg > 25) m.wires.forEach(w => {
+    if (!w.alive) return;
+    if (w.samples.some(p => p.distanceTo(local) < 2)) {
+      w.hp -= dmg * (hole ? .55 : .12) * (w.data.g === 'arm' ? .4 : 1);
+      if (w.hp <= 0) { dropWire(w); logMsg(bot.name + ': перебит провод'); A.spark(); }
+    }
+  });
+  m.links.forEach(l => {
+    if (!l.alive || !(l.exposed || (hole && l.data.type === 'belt'))) return;
+    if (l.s.clone().lerp(l.t, .6).distanceTo(local) < 2.6) { l.hp -= dmg * .5; if (l.hp <= 0) cutLink(bot, l, l.data.type === 'belt' ? 'перебит ремень' : 'сорваны шестерни'); }
+  });
+  /* незакреплённое и хомуты расшатываются от любого удара */
+  m.comps.forEach(c => { if (c.gone) return; if (!c.anchored) c.mountHp -= dmg * .6; else if (c.p.mount === 1) c.mountHp -= dmg * .09; if (c.mountHp <= 0) detach(bot, c); });
+}
+
+/* ---------- оружие ---------- */
+const WPTS = { vspinner: [[0, 0, .3]], hsaw: [[0, 0, 0]], drum: [[-1.1, 0, 0], [0, 0, 0], [1.1, 0, 0]], drill: [[0, 0, 1.9]], flipper: [[-1.8, .2, 1.6], [0, .2, 1.4], [1.8, .2, 1.6]], hammer: [[0, .2, 3.0]], claw: [[0, 0, 1.7]] };
+function contact(att, c, target) {
+  let best = null;
+  for (const o of WPTS[c.p.type]) {
+    const w = att.m.body.localToWorld(RB.partPoint(c.p, o[0], o[1], o[2]));
+    const tm = target.m;
+    const q = tm.body.worldToLocal(w.clone());
+    const cl = q.clone().clamp(tm.bmin, tm.bmax);
+    const d = q.distanceTo(cl);
+    if (d < c.def.reach * c.p.s && (!best || d < best.d)) best = { d, at: tm.body.localToWorld(cl), tip: w };
+  }
+  return best;
+}
+function knock(att, tg, power, up, flip) {
+  const dx = tg.x - att.x, dz = tg.z - att.z, l = Math.hypot(dx, dz) || 1;
+  const mf = clamp(90 / tg.m.stats.mass, .55, 1.5);
+  tg.kx += dx / l * power * mf; tg.kz += dz / l * power * mf;
+  att.kx -= dx / l * power * .3 * mf; att.kz -= dz / l * power * .3 * mf;
+  if (up) { tg.vy = Math.max(tg.vy, up * mf); tg.y = Math.max(tg.y, .05); }
+  if (flip) tg.rollV += (Math.random() < .5 ? -1 : 1) * flip * mf;
+}
+function weapons(dt) {
+  arena.bots.forEach(b => b.heldBy = null);
+  arena.bots.forEach(att => {
+    att.m.comps.forEach(c => {
+      if (c.kind !== 'weapon' || !c.alive) return;
+      c.hitCd = Math.max(0, (c.hitCd || 0) - dt);
+      const t = c.p.type, l = c.drive;
+      if (!l || !l.alive) return;
+      arena.bots.forEach(tg => {
+        if (tg === att) return;
+        const hit = contact(att, c, tg);
+        if (!hit) return;
+        if (t === 'vspinner' || t === 'hsaw' || t === 'drum') {
+          if (c.spin < .25 || c.hitCd > 0) return;
+          const E = c.spin * c.spin * c.def.mass * c.p.s * c.p.s;
+          const dmg = Math.min(110, E * (t === 'hsaw' ? .9 : .85));
+          damage(tg, hit.at, dmg, att);
+          knock(att, tg, E * .3, t === 'vspinner' ? Math.min(19, E * .28) : t === 'drum' ? Math.min(15, E * .2) : 0, t === 'hsaw' ? 0 : Math.min(7, E * .1));
+          if (t === 'hsaw') tg.kw += (Math.random() < .5 ? -1 : 1) * Math.min(7, E * .15);
+          arena.fx.sparks(hit.at, 20 + Math.min(60, dmg), 1); A.clang(clamp(E / 30, .4, 1.4));
+          c.spin *= .35; c.hitCd = .5; arena.shake = Math.min(.6, E / 80);
+          /* отдача: свой ремень, крепления */
+          if (l.exposed) { l.hp -= dmg * .12; if (l.hp <= 0) cutLink(att, l, 'порвался ремень оружия'); }
+          c.mountHp -= dmg * .1; if (c.p.mount === 1) l.a.mountHp -= dmg * .25;
+          if (c.mountHp <= 0) detach(att, c); else if (l.a.mountHp <= 0) detach(att, l.a);
+        } else if (t === 'drill') {
+          if (c.spin < .2 || c.hitCd > 0) return;
+          damage(tg, hit.at, c.spin * 11, att); c.hitCd = .25; arena.fx.sparks(hit.at, 14, .6); A.spark(); tg.kx *= .5;
+        } else if (t === 'flipper') {
+          if (!(c.swing > .2) || c.hitDone) return;
+          c.hitDone = true;
+          const p = c.power || 1;
+          damage(tg, hit.at, 9 * p, att);
+          knock(att, tg, 6 * p, 19 * p, 6.5 * p);
+          arena.fx.sparks(hit.at, 16, .7); A.clang(.7);
+        } else if (t === 'hammer') {
+          if (!(c.swing > .75) || c.hitDone) return;
+          c.hitDone = true;
+          damage(tg, hit.at, 34 * (c.power || 1), att); knock(att, tg, 3, 4, 0);
+          arena.fx.sparks(hit.at, 45, .9); A.clang(1.3); arena.shake = .5;
+        } else if (t === 'claw') {
+          if (!c.closed || c.angle < .5) return;
+          tg.heldBy = c;
+          const w = hit.tip; tg.x += (w.x - hit.at.x) * dt * 5; tg.z += (w.z - hit.at.z) * dt * 5; tg.kx *= .8; tg.kz *= .8; tg.v *= Math.pow(.05, dt);
+          if (c.hitCd <= 0) { damage(tg, hit.at, 8 * (l.a.def.power || 1), att); c.hitCd = .5; arena.fx.sparks(hit.at, 10, .5); A.spark(); }
+        }
+      });
+      /* манекены */
+      if (arena.dummies.length) {
+        const w = att.m.body.localToWorld(RB.partPoint(c.p, ...WPTS[t][WPTS[t].length >> 1]));
+        arena.dummies.forEach(d => {
+          if (Math.hypot(w.x - d.x, w.z - d.z) > c.def.reach * c.p.s + 1.2 || w.y > d.y + 7) return;
+          const active = c.def.spin ? c.spin > .3 : c.swing > .2;
+          if (!active || d.y > .5) return;
+          const dx = d.x - att.x, dz = d.z - att.z, L = Math.hypot(dx, dz) || 1, p = c.def.spin ? c.spin * 14 : 14;
+          d.vx = dx / L * p; d.vz = dz / L * p; d.vy = p * 1.1; d.y = .1; d.spin = rnd(5, 10);
+          arena.fx.sparks(w, 30, .8); A.clang(.7); if (c.def.spin) c.spin *= .6;
+        });
+      }
+    });
+  });
+}
+
+/* ---------- ИИ «Инженер Профи» ---------- */
+function aiCommand(b, p, dt) {
+  const cmd = { ws: 0, ad: 0, LMB: false, RMB: false, SPACE: false, SHIFT: false };
+  const m = b.m, inv = Math.cos(b.roll) < 0;
+  const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
+  const dx = p.x - b.x, dz = p.z - b.z, dist = Math.hypot(dx, dz);
+  const spinners = m.comps.filter(c => c.kind === 'weapon' && c.alive && c.def.spin && c.drive && c.drive.alive);
+  const arms = m.comps.filter(c => c.kind === 'weapon' && c.alive && c.def.arm && c.drive && c.drive.alive);
+  const press = c => { const e = c.drive.a.esc; if (e) e.p.keys.forEach(k => { if (k !== 'WS' && k !== 'AD') cmd[k] = true; }); };
+  spinners.forEach(press);
+  /* каким оружием атаковать */
+  let w = spinners[0] || arms[0], wa = 0;
+  if (w) { wa = Math.atan2(w.local.x, w.local.z); if (Math.hypot(w.local.x, w.local.z) < 1.2) wa = 0; if (w.p.type === 'flipper' && Math.abs(wa) > 2) wa = Math.PI; }
+  if (inv) wa = -wa;
+  let tx = dx, tz = dz;
+  /* объезд поднятых напольных пил */
+  arena.saws.forEach(s => {
+    if (s.up < .3) return;
+    const sx = b.x - s.x, sz = b.z - s.z, d = Math.hypot(sx, sz);
+    if (d < 9) { tx += sx / d * (9 - d) * 5; tz += sz / d * (9 - d) * 5; }
+  });
+  const diff = wrap(Math.atan2(tx, tz) - b.yaw - wa);
+  cmd.ad = clamp(diff * 1.8, -1, 1);
+  const aligned = Math.abs(diff) < .55;
+  let drive = aligned ? 1 : Math.abs(diff) < 1.3 ? .35 : 0;
+  if (Math.abs(wa) > 2.5) drive = -drive;
+  /* спиннер не раскручен — держим дистанцию */
+  const main = spinners[0];
+  if (main && main.spin < main.drive.a.def.rpm / main.drive.data.ratio * .45 && dist < 13) drive = aligned ? -.8 : 0;
+  if (p.ko) { drive = 0; cmd.ad = .4; }
+  arms.forEach(c => {
+    if (c.p.type === 'claw') { if (dist < m.radius + p.m.radius + 2) press(c); if (b.grabT > 3.5) { cmd.SPACE = cmd.LMB = cmd.RMB = false; } return; }
+    c.aiCd = (c.aiCd || 0) - dt;
+    if (c.aiCd <= 0 && contact(b, c, p)) { press(c); c.aiCd = 2; }
+    if (inv || Math.abs(Math.sin(b.roll)) > .7) { if (c.aiCd <= 0) { press(c); c.aiCd = 2.2; } }
+  });
+  b.grabT = p.heldBy && p.heldBy.p.type === 'claw' ? (b.grabT || 0) + dt : Math.max(0, (b.grabT || 0) - dt * 2);
+  if (drive > .5 && Math.abs(b.v) < 1) b.stuck += dt; else b.stuck = Math.max(0, b.stuck - dt);
+  if (b.stuck > 1.4) { b.back = .8; b.stuck = 0; }
+  if (b.back > 0) { b.back -= dt; drive = -1; cmd.ad = .7; }
+  cmd.ws = inv ? -drive : drive;
+  return cmd;
+}
+
+/* ---------- физика боя ---------- */
+function physics(b, cmd, dt) {
+  const m = b.m;
+  m.step(dt, b.ko || arena.count > 0 ? { ws: 0, ad: 0 } : cmd);
+  if (m.firedEvents.hiss) { A.hiss(); }
+  if (m.firedEvents.burn) { logMsg(b.name + ': ' + m.firedEvents.burn); A.spark(); }
+  const inv = Math.cos(b.roll) < 0, onSide = Math.abs(Math.sin(b.roll)) > .6;
+  const ds = m.driveState(inv);
+  const grounded = b.y <= .05 && !onSide;
+  if (grounded) {
+    if (ds.grip && !b.ko) {
+      b.v += clamp(ds.v - b.v, -ds.accel * dt * 1.4, ds.accel * dt);
+      b.w += clamp(ds.w - b.w, -dt * 14, dt * 14);
+    } else { b.v *= Math.pow(.25, dt); b.w *= Math.pow(.05, dt); }
+    const kd = Math.pow(ds.track ? .02 : .08, dt); b.kx *= kd; b.kz *= kd; b.kw *= Math.pow(.05, dt);
+    if (Math.abs(b.v * b.w) > m.stats.tipAccel) b.tip += dt; else b.tip = Math.max(0, b.tip - dt);
+    if (b.tip > .3) { b.tip = 0; b.vy = 9; b.y = .05; b.rollV = (b.w > 0 ? -1 : 1) * 5.5 * (inv ? -1 : 1); logMsg(b.name + ': опрокидывание на вираже!'); A.thud(); }
+  }
+  b.yaw += (b.w + b.kw) * dt;
+  b.x += (Math.sin(b.yaw) * b.v + b.kx) * dt;
+  b.z += (Math.cos(b.yaw) * b.v + b.kz) * dt;
+  /* самовозврат рычагом */
+  if (b.y <= .05 && Math.abs(Math.sin(b.roll)) + (inv ? 1 : 0) > .6 && !b.ko) {
+    const arm = m.firedEvents.find(c => c.p.type === 'flipper' || c.p.type === 'hammer');
+    if (arm && (inv || onSide)) { b.vy = 16; b.y = .06; const target = Math.round(b.roll / (Math.PI * 2)) * Math.PI * 2; b.rollV = (target - b.roll || Math.PI) / .56; logMsg(b.name + ': встаёт рычагом'); }
+  }
+  if (b.y > 0 || b.vy > 0) {
+    b.vy -= 55 * dt; b.y += b.vy * dt; b.roll += b.rollV * dt;
+    if (b.y <= 0) {
+      const imp = -b.vy; b.y = 0;
+      if (imp > 13) { A.thud(); arena.fx.sparks(V(b.x, .2, b.z), 14, .6); damage(b, V(b.x + rnd(-2, 2), .2, b.z + rnd(-2, 2)), (imp - 13) * .9, null); }
+      if (imp > 8) b.vy = imp * .22; else b.vy = 0;
+      b.rollV *= .4;
+    }
+  } else {
+    /* оседание на колёса или на крышу; высокая узкая машина может лечь на бок */
+    const two = Math.PI * 2, n = ((b.roll % two) + two) % two;
+    const tall = m.halfH > (m.bmax.x - m.bmin.x) / 2 * .85;
+    const stable = tall ? Math.PI / 2 : Math.PI;
+    const target = Math.round(n / stable) * stable;
+    b.rollV += (target - n) * 40 * dt; b.rollV *= Math.pow(.01, dt); b.roll += b.rollV * dt;
+    if (Math.abs(target - n) < .03 && Math.abs(b.rollV) < .3) { b.roll = target % two; b.rollV = 0; }
+  }
+  /* стены */
+  const lim2 = arena.info.half - m.radius;
+  b.wallCd -= dt;
+  ['x', 'z'].forEach(k => {
+    if (Math.abs(b[k]) > lim2) {
+      const vel = k === 'x' ? Math.sin(b.yaw) * b.v + b.kx : Math.cos(b.yaw) * b.v + b.kz;
+      b[k] = Math.sign(b[k]) * lim2;
+      if (Math.abs(vel) > 14 && b.wallCd <= 0) { b.wallCd = .6; const p = V(b.x, 1.2, b.z); p[k] += Math.sign(b[k]) * m.radius; damage(b, p, (Math.abs(vel) - 14) * .8, null); arena.fx.sparks(p, 20, .7); A.clang(.5); }
+      if (k === 'x') b.kx *= -.4; else b.kz *= -.4;
+      b.v *= .7;
+    }
+  });
+  arena.pillars.forEach(o => {
+    const dx = b.x - o.x, dz = b.z - o.z, d = Math.hypot(dx, dz), r = o.r + m.radius * .85;
+    if (d < r && d > 0) { b.x = o.x + dx / d * r; b.z = o.z + dz / d * r; if (Math.abs(b.v) > 6) { b.kx += dx / d * 9; b.kz += dz / d * 9; b.v *= .3; A.thud(); } }
+  });
+  b.sawCd -= dt;
+  arena.saws.forEach(s => {
+    if (s.up < .7 || b.y > 2 || Math.abs(b.x - s.x) > m.radius * .8 || Math.abs(b.z - s.z) > 2.4 + m.radius * .7 || b.sawCd > 0) return;
+    b.sawCd = .5;
+    const p = V(s.x, .7, clamp(b.z, s.z - 2, s.z + 2));
+    damage(b, p, 11, null); b.vy = 7; b.y = Math.max(b.y, .05); b.kz += rnd(-8, 8); b.kx += Math.sign(b.x - s.x || 1) * 7;
+    arena.fx.sparks(p, 45, 1); A.clang(.8);
+  });
+  pose(b);
+  /* состояние */
+  if (arena.opp !== null && arena.count <= 0 && !b.ko && !arena.over) {
+    if (m.core <= 0) b.ko = 'конструкция разрушена';
+    else if (!m.comps.some(c => c.kind === 'battery' && c.alive)) b.ko = 'обесточен';
+    else {
+      const can = ds.grip > 0 && !(Math.abs(Math.sin(b.roll)) > .6) && !b.heldBy;
+      b.immobile = can || b.y > .1 ? Math.max(0, b.immobile - dt * 3) : b.immobile + dt;
+      if (b.immobile > 10) b.ko = 'обездвижен';
+    }
+    if (b.ko) { logMsg(b.name + ': нокаут — ' + b.ko); A.boom(); arena.fx.sparks(V(b.x, 2, b.z), 80, 1.2); }
+  }
+  /* дым повреждённых */
+  b.smoke -= dt;
+  if (b.smoke <= 0) {
+    b.smoke = .18;
+    const bad = m.comps.find(c => !c.alive && !c.gone) || (m.core < m.coreMax * .3 ? m.comps.find(c => !c.gone) : null) || m.comps.find(c => c.kind === 'esc' && c.heat > .7);
+    if (bad && bad.mesh.parent === m.body) arena.fx.smoke(m.body.localToWorld(bad.local.clone()), 0x3a3a3a);
+  }
+}
+function botCollisions(dt) {
+  if (arena.bots.length < 2) return;
+  const [a, b] = arena.bots;
+  a.ramCd -= dt;
+  const dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz) || .01, r = (a.m.radius + b.m.radius) * .95;
+  if (d >= r || Math.abs(a.y - b.y) > 3) return;
+  const nx = dx / d, nz = dz / d, ov = r - d, ma = a.m.stats.mass, mb = b.m.stats.mass, fa = mb / (ma + mb);
+  a.x -= nx * ov * fa; a.z -= nz * ov * fa; b.x += nx * ov * (1 - fa); b.z += nz * ov * (1 - fa);
+  const vel = q => [Math.sin(q.yaw) * q.v + q.kx, Math.cos(q.yaw) * q.v + q.kz];
+  const va = vel(a), vb = vel(b), closing = (va[0] - vb[0]) * nx + (va[1] - vb[1]) * nz;
+  if (closing > 7 && a.ramCd <= 0) {
+    a.ramCd = .5;
+    const p = V(a.x + nx * a.m.radius, 1.2, a.z + nz * a.m.radius);
+    damage(b, p, (closing - 6) * .45 * ma / mb, a); damage(a, p, (closing - 6) * .3 * mb / ma, b);
+    a.kx -= nx * closing * fa * .6; a.kz -= nz * closing * fa * .6; b.kx += nx * closing * (1 - fa) * .8; b.kz += nz * closing * (1 - fa) * .8;
+    arena.fx.sparks(p, 16, .6); A.clang(.45);
+  } else if (closing > 0) { b.kx += nx * closing * (1 - fa) * dt * 6; b.kz += nz * closing * (1 - fa) * dt * 6; a.v *= Math.pow(.4, dt); b.v *= Math.pow(.4, dt); }
+}
+function worldStuff(dt) {
+  arena.saws.forEach(s => {
+    const c = (arena.t + s.phase) % 9;
+    const want = arena.count <= 0 && c > 5.5 ? 1 : 0;
+    s.up += clamp(want - s.up, -dt * 3, dt * 3);
+    s.g.userData.saw.position.y = -2.6 + s.up * 2.6; s.g.userData.saw.rotation.x += dt * 22;
+  });
+  arena.dummies.forEach(d => {
+    arena.bots.forEach(b => {
+      const dx = d.x - b.x, dz = d.z - b.z, l = Math.hypot(dx, dz), r = b.m.radius + .9;
+      if (l < r && d.y < 2 && l > 0) { d.x = b.x + dx / l * r; d.z = b.z + dz / l * r; const s = Math.abs(b.v); d.vx = dx / l * s; d.vz = dz / l * s; if (s > 9 && d.y <= 0) { d.vy = s * .7; d.y = .05; d.spin = rnd(3, 7); A.thud(); } }
+    });
+    d.x += d.vx * dt; d.z += d.vz * dt;
+    if (d.y > 0 || d.vy > 0) { d.vy -= 40 * dt; d.y += d.vy * dt; d.rx += d.spin * dt; if (d.y <= 0) { d.y = 0; d.vy = 0; d.spin = 0; A.thud(); } }
+    else { d.vx *= Math.pow(.05, dt); d.vz *= Math.pow(.05, dt); d.rx += (Math.round(d.rx / 6.283) * 6.283 - d.rx) * Math.min(1, dt * 3); }
+    const L = arena.info.half - 2;
+    if (Math.abs(d.x) > L) { d.x = Math.sign(d.x) * L; d.vx *= -.5; }
+    if (Math.abs(d.z) > L) { d.z = Math.sign(d.z) * L; d.vz *= -.5; }
+    d.g.position.set(d.x, d.y, d.z); d.g.rotation.x = d.rx;
+  });
+  arena.debris.forEach(o => {
+    if (o.life <= 0) return;
+    o.life -= dt; o.v.y -= 45 * dt; o.mesh.position.addScaledVector(o.v, dt);
+    o.mesh.rotation.x += o.r.x * dt; o.mesh.rotation.y += o.r.y * dt; o.mesh.rotation.z += o.r.z * dt;
+    const L = arena.info.half - .5;
+    ['x', 'z'].forEach(k => { if (Math.abs(o.mesh.position[k]) > L) { o.mesh.position[k] = Math.sign(o.mesh.position[k]) * L; o.v[k] *= -.4; } });
+    if (o.mesh.position.y < .4) { o.mesh.position.y = .4; if (o.v.y < -8) A.thud(); o.v.y *= -.3; o.v.x *= .8; o.v.z *= .8; o.r.multiplyScalar(.8); }
+  });
+}
+function finish(win, reason) {
+  arena.over = true; A.horn();
+  const prog = store.get('steel_progress') || 0;
+  if (win) store.set('steel_progress', Math.max(prog, arena.opp + 1));
+  const champ = win && arena.opp === RB.OPPONENTS.length - 1;
+  $('big').innerHTML = (win ? 'ПОБЕДА' : 'ПОРАЖЕНИЕ') + '<small>' + reason + '</small>';
+  const opp = arena.opp;
+  setTimeout(() => {
+    if (!arena.on || !arena.over) return;
+    const [p, e] = arena.bots;
+    openModal('<h2>' + (champ ? 'ВЫ ЧЕМПИОН СТАЛЬНОЙ ЛИГИ' : win ? 'ПОБЕДА' : 'ПОРАЖЕНИЕ') + '</h2><p>' + reason + '</p><p class="tip">Нанесено урона: вы ' + p.dealt.toFixed(0) + ' · соперник ' + e.dealt.toFixed(0) + '. Корпус: ' + Math.max(0, Math.round(p.m.core / p.m.coreMax * 100)) + '%. Между боями машина полностью восстанавливается по чертежу.</p><div class="wrap">' +
+      (win && !champ ? '<button class="go" data-m="fight:' + (opp + 1) + '">Следующий соперник</button>' : '') +
+      '<button data-m="fight:' + opp + '">Реванш</button><button data-m="bench">Доработать на верстаке</button><button data-m="ladder">Турнирная лестница</button></div>');
+  }, 2200);
+}
+function updateArena(dt) {
+  arena.t += dt;
+  const p = arena.bots[0], e = arena.bots[1];
+  if (arena.count > 0) {
+    arena.count -= dt;
+    const n = Math.ceil(arena.count - .6);
+    if (n !== arena.lastBeep) { arena.lastBeep = n; A.beep(n <= 0); }
+    $('big').innerHTML = arena.count > .6 ? n + '<small>' + e.name + ' — ' + RB.OPPONENTS[arena.opp].note + '</small>' : 'БОЙ!';
+    if (arena.count <= 0) $('big').innerHTML = '';
+  } else if (!arena.over && arena.opp !== null) arena.time -= dt;
+  const pc = command();
+  physics(p, pc, dt);
+  if (e) physics(e, arena.over || arena.count > 0 ? { ws: 0, ad: 0 } : aiCommand(e, p, dt), dt);
+  arena.scene.updateMatrixWorld();
+  if (arena.count <= 0) { botCollisions(dt); weapons(dt); }
+  worldStuff(dt);
+  if (e && !arena.over && arena.count <= 0) {
+    if (p.ko || e.ko) finish(!p.ko, p.ko ? 'Ваша машина: ' + p.ko : e.name + ': ' + e.ko);
+    else if (arena.time <= 0) {
+      const score = b => b.dealt + Math.max(0, b.m.core / b.m.coreMax) * 100;
+      finish(score(p) > score(e), 'Время вышло. Судейское решение по урону и состоянию машин');
+    }
+  }
+  /* камера */
+  arena.shake = Math.max(0, (arena.shake || 0) - dt * 2);
+  let want, look;
+  if (arena.cam === 0) {
+    look = V(p.x + Math.sin(p.yaw) * 5, 1.5, p.z + Math.cos(p.yaw) * 5);
+    want = V(p.x - Math.sin(p.yaw) * 19, 12, p.z - Math.cos(p.yaw) * 19);
+    want.x = clamp(want.x, -40, 40); want.z = clamp(want.z, -40, 40);
+  } else {
+    const cx = e ? (p.x + e.x) / 2 : p.x, cz = e ? (p.z + e.z) / 2 : p.z, sp = e ? Math.hypot(p.x - e.x, p.z - e.z) : 15;
+    look = V(cx, 1, cz); want = V(cx * .5, 24 + sp * .5, cz - 26 - sp * .55);
+  }
+  const k = 1 - Math.pow(.02, dt);
+  camera.position.lerp(want, k); arena.look.lerp(look, Math.min(1, k * 2));
+  camera.lookAt(arena.look);
+  camera.position.x += rnd(-1, 1) * arena.shake * .3; camera.position.y += rnd(-1, 1) * arena.shake * .3;
+  /* звук */
+  const spin = Math.max(p.m.maxSpin || 0, (e ? e.m.maxSpin || 0 : 0) * .6);
+  A.loops((p.m.motorLoad || 0) + (e ? (e.m.motorLoad || 0) * .4 : 0), p.m.motorPitch || 0, spin);
+  renderHud(dt);
+}
+let hudT = 0;
+function renderHud(dt) {
+  hudT += dt; if (hudT < .1) return; hudT = 0;
+  const hp = b => { const v = Math.max(0, b.m.core / b.m.coreMax); return '<div class="hp"><b>' + b.name.replace(/[<>]/g, '') + '</b> <span style="float:right">' + Math.round(v * 100) + '%</span><div class="bar"><i style="width:' + v * 100 + '%;background:' + (v > .5 ? '#8f9a6a' : v > .25 ? '#d7a514' : '#b8402a') + '"></i></div>' + (b.immobile > 1 && !b.ko ? '<span style="color:#f08a6b">Отсчёт: ' + Math.ceil(10 - b.immobile) + '</span>' : '') + '</div>'; };
+  const t = Math.max(0, Math.ceil(arena.time));
+  $('bars').innerHTML = hp(arena.bots[0]) + (arena.opp !== null ? '<div id="clock">' + (t / 60 | 0) + ':' + String(t % 60).padStart(2, '0') + '</div>' + hp(arena.bots[1]) : '');
+  const m = arena.bots[0].m;
+  let h = '<div class="row"><label>Ток</label><b>' + (m.current || 0).toFixed(0) + ' А</b></div>';
+  m.comps.forEach(c => {
+    let st = c.gone ? ['#f08a6b', 'оторван'] : !c.alive ? ['#f08a6b', 'сломан'] : c.hp < c.maxHp * .5 ? ['#e8c25a', 'повреждён'] : ['#a9c47c', 'исправен'];
+    if (c.alive && c.kind === 'esc' && c.heat > .6) st = ['#e8c25a', 'перегрев'];
+    if (c.alive && c.drive && !c.drive.alive) st = ['#f08a6b', 'нет передачи'];
+    if (c.alive && (c.kind === 'motor' || c.kind === 'actuator') && c.wire && !c.wire.alive) st = ['#f08a6b', 'обрыв'];
+    h += '<div style="display:flex;gap:5px;color:' + st[0] + '">' + I(c.p.type, 14) + '<span style="flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis">' + c.def.name + '</span>' + st[1] + '</div>';
+  });
+  h += '<div style="color:#aaa">Листы: ' + m.faces.filter(f => f.alive).length + ' / ' + m.faces.filter(f => f.mat !== 'none').length + '</div>';
+  $('status').innerHTML = h;
+}
+
+/* ================= МОДАЛЬНЫЕ ОКНА ================= */
+function openModal(html) { $('mbox').innerHTML = html; $('modal').style.display = 'flex'; }
+function closeModal() { $('modal').style.display = 'none'; $('big').innerHTML = ''; }
+function showLadder() {
+  if (testing) toggleTest();
+  const prog = store.get('steel_progress') || 0, s = machine.stats;
+  let h = '<h2>' + I('trophy', 24) + ' ТУРНИРНАЯ ЛЕСТНИЦА</h2><p class="tip">Ваша машина: ' + s.mass.toFixed(1) + ' кг, ведущих колёс: ' + s.driven + ', боевых орудий: ' + s.weapons + '. Все соперники управляются на уровне «Инженер Профи» и собраны из тех же деталей.</p>';
+  RB.OPPONENTS.forEach((o, i) => {
+    const open = i <= prog;
+    h += '<div class="opp"><b style="width:24px">' + (i + 1) + '</b><div><b style="color:' + (i === 9 ? '#e0663c' : '#fff') + '">' + o.name + '</b><small>' + o.note + '</small></div>' + (i < prog ? '<span style="color:#a9c47c">' + I('check') + '</span>' : '') + '<button data-m="fight:' + i + '" ' + (open ? '' : 'disabled') + (i === prog ? ' class="go"' : '') + '>' + (open ? 'В бой' : 'Закрыт') + '</button></div>';
+  });
+  openModal(h + '<div class="wrap" style="margin-top:10px"><button data-m="close">Закрыть</button><button data-m="reset">Сбросить прогресс</button></div>');
+}
+$('mbox').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b || b.disabled) return; A.init(); A.click();
+  const [a, i] = b.dataset.m.split(':');
+  if (a === 'fight') startArena(+i);
+  else if (a === 'bench') exitArena();
+  else if (a === 'ladder') { if (mode === 'arena') exitArena(); showLadder(); }
+  else if (a === 'reset') { store.set('steel_progress', 0); showLadder(); }
+  else closeModal();
+});
+
+/* ================= ЦИКЛ ================= */
+let last = performance.now();
+function frame(now) {
+  requestAnimationFrame(frame);
+  const dt = Math.min(.04, (now - last) / 1000) || .016; last = now;
+  if (mode === 'arena') {
+    updateArena(dt); arena.fx.update(dt); renderer.render(arena.scene, camera);
+  } else {
+    if (testing) updateTest(dt);
+    fx.update(dt);
+    const o = orbit;
+    camera.position.set(o.target.x + Math.sin(o.theta) * Math.sin(o.phi) * o.dist, o.target.y + Math.cos(o.phi) * o.dist, o.target.z + Math.cos(o.theta) * Math.sin(o.phi) * o.dist);
+    camera.lookAt(o.target);
+    renderer.render(scene, camera);
+  }
+}
+if (innerWidth < 900) orbit.dist = 42;
+renderTop(); renderPalette(); renderBottom(); rebuild(); renderHint();
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
